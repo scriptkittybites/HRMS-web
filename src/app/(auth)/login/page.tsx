@@ -1,12 +1,22 @@
 import { Suspense } from "react";
+import { hasValidDemoClearance } from "@/app/actions/auth";
 import { LoginClient } from "@/components/dashboard/LoginClient";
 import { SoundToggle } from "@/components/ui/SoundToggle";
 import { ThemeToggle } from "@/components/ui/ThemeToggle";
 import { getCurrentStaffProfile } from "@/lib/auth";
 
 async function LoginLoader() {
-  const { profile } = await getCurrentStaffProfile();
-  return <LoginClient currentProfile={profile} />;
+  const [{ profile }, demoUnlocked] = await Promise.all([
+    getCurrentStaffProfile(),
+    hasValidDemoClearance(),
+  ]);
+
+  return (
+    <LoginClient
+      currentProfile={profile}
+      initialDemoUnlocked={demoUnlocked}
+    />
+  );
 }
 
 export default function LoginPage() {
