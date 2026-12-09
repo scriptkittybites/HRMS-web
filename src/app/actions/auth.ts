@@ -1,5 +1,6 @@
 "use server";
 
+import { timingSafeEqual } from "crypto";
 import { redirect } from "next/navigation";
 import { ROLE_HOME_PATH } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
@@ -18,6 +19,20 @@ const DEMO_ROLE_EMAILS: Record<StaffRole, string> = {
   receptionist: "reception@daffodil.hotel",
   auditor: "auditor@daffodil.hotel",
 };
+
+function isDemoAccessEnabled(): boolean {
+  return process.env.NEXT_PUBLIC_ENABLE_DEMO_ACCESS === "true";
+}
+
+function isPasscodeValid(submitted: string): boolean {
+  const expected = process.env.DEMO_STAFF_PASSWORD;
+  if (!expected || !submitted) return false;
+
+  const a = Buffer.from(submitted, "utf8");
+  const b = Buffer.from(expected, "utf8");
+  if (a.length !== b.length) return false;
+  return timingSafeEqual(a, b);
+}
 
 export async function signInStaffAction(
   email: string,
@@ -86,19 +101,55 @@ export async function signInStaffAction(
   };
 }
 
-export async function signInDemoRoleAction(
-  role: StaffRole
-): Promise<SignInResult> {
-  if (process.env.NEXT_PUBLIC_ENABLE_DEMO_ACCESS !== "true") {
+export async function verifyDemoPasscodeAction(
+  passcode: string
+): Promise<{ ok: boolean; error?: string }> {
+  if (!isDemoAccessEnabled()) {
     return {
       ok: false,
       error: "Presentation Demo Access is disabled in this environment.",
     };
   }
 
+  if (!process.env.DEMO_STAFF_PASSWORD) {
+    return {
+      ok: false,
+      error: "DEMO_STAFF_PASSWORD is not configured on the server.",
+    };
+  }
+
+  if (!isPasscodeValid(passcode.trim())) {
+    return { ok: false, error: "Invalid Staff Access Passcode." };
+  }
+
+  return { ok: true };
+}
+
+export async function signInDemoRoleAction(
+  role: StaffRole,
+  passcode: string
+): Promise<SignInResult> {
+  if (!isDemoAccessEnabled()) {
+    return {
+      ok: false,
+      error: "Presentation Demo Access is disabled in this environment.",
+    };
+  }
+
+  const expectedPassword = process.env.DEMO_STAFF_PASSWORD;
+  if (!expectedPassword || !isPasscodeValid(passcode.trim())) {
+    return {
+      ok: false,
+      error: "Unauthorized: valid Staff Access Passcode required.",
+    };
+  }
+
   const email = DEMO_ROLE_EMAILS[role];
-  const demoPassword = process.env.DEMO_STAFF_PASSWORD || "Daffodil@2026";
-  return signInStaffAction(email, demoPassword);
+  if (!email) {
+    return { ok: false, error: "Unknown staff role." };
+  }
+
+  return signInStaffAction(email, expectedPassword);
 }
 
 export async function signOutStaffAction() {

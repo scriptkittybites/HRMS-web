@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -8,7 +8,7 @@ import {
   ArrowRight,
   BarChart3,
   Building2,
-  ChevronDown,
+  CheckCircle2,
   ConciergeBell,
   KeyRound,
   Lock,
@@ -16,12 +16,14 @@ import {
   ShieldCheck,
   SlidersHorizontal,
   Sparkles,
+  Unlock,
   Zap,
 } from "lucide-react";
 import {
   signInDemoRoleAction,
   signInStaffAction,
   signOutStaffAction,
+  verifyDemoPasscodeAction,
 } from "@/app/actions/auth";
 import { DaffodilCrest } from "@/components/ui/DaffodilCrest";
 import type { Profile, StaffRole } from "@/types/database";
@@ -79,12 +81,19 @@ interface LoginClientProps {
 
 export function LoginClient({ currentProfile }: LoginClientProps) {
   const router = useRouter();
+  const passcodeInputRef = useRef<HTMLInputElement | null>(null);
+
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [demoExpanded, setDemoExpanded] = useState(true);
   const [loading, setLoading] = useState(false);
-  const [activeDemoRole, setActiveDemoRole] = useState<StaffRole | null>(null);
   const [error, setError] = useState<string | null>(null);
+
+  // Passcode-gated Demo Showcase state
+  const [passcode, setPasscode] = useState("");
+  const [demoUnlocked, setDemoUnlocked] = useState(false);
+  const [verifyingPasscode, setVerifyingPasscode] = useState(false);
+  const [demoError, setDemoError] = useState<string | null>(null);
+  const [activeDemoRole, setActiveDemoRole] = useState<StaffRole | null>(null);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -102,16 +111,45 @@ export function LoginClient({ currentProfile }: LoginClientProps) {
     router.refresh();
   }
 
+  async function handleUnlockDemo(e: React.FormEvent) {
+    e.preventDefault();
+    setVerifyingPasscode(true);
+    setDemoError(null);
+
+    const res = await verifyDemoPasscodeAction(passcode);
+    setVerifyingPasscode(false);
+
+    if (!res.ok) {
+      setDemoUnlocked(false);
+      setDemoError(res.error ?? "Invalid Staff Access Passcode.");
+      return;
+    }
+
+    setDemoUnlocked(true);
+  }
+
+  function handleLockDemo() {
+    setDemoUnlocked(false);
+    setPasscode("");
+    setDemoError(null);
+  }
+
   async function handleDemoEnter(role: StaffRole) {
+    if (!demoUnlocked) {
+      passcodeInputRef.current?.focus();
+      setDemoError("Enter the Staff Access Passcode above to unlock demo roles.");
+      return;
+    }
+
     setLoading(true);
     setActiveDemoRole(role);
-    setError(null);
+    setDemoError(null);
 
-    const res = await signInDemoRoleAction(role);
+    const res = await signInDemoRoleAction(role, passcode);
     if (!res.ok || !res.redirectTo) {
       setLoading(false);
       setActiveDemoRole(null);
-      setError(res.error ?? "Demo login failed.");
+      setDemoError(res.error ?? "Demo sign-in failed.");
       return;
     }
 
@@ -170,12 +208,12 @@ export function LoginClient({ currentProfile }: LoginClientProps) {
           </div>
           <div className="flex items-center gap-3 text-xs text-muted">
             <KeyRound className="w-4 h-4 text-gold shrink-0" />
-            <span>Zero demo passwords exposed in client bundles</span>
+            <span>Server-validated passcode protection for live demos</span>
           </div>
         </div>
       </div>
 
-      {/* Right Sign-In & Gated Presentation Showcase Column */}
+      {/* Right Sign-In & Passcode-Gated Demo Showcase Column */}
       <div className="lg:col-span-7 p-8 sm:p-12 space-y-8 bg-surface">
         {currentProfile && (
           <div className="rounded-2xl border border-gold/45 bg-elevated/60 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -289,77 +327,160 @@ export function LoginClient({ currentProfile }: LoginClientProps) {
           </button>
         </form>
 
-        {/* Env-Gated Presentation Showcase Panel (Hidden automatically in Production) */}
+        {/* Passcode-Gated Presentation Showcase Panel */}
         {DEMO_ACCESS_ENABLED && (
           <div className="pt-6 border-t border-border space-y-4">
-            <button
-              type="button"
-              onClick={() => setDemoExpanded((v) => !v)}
-              className="w-full flex items-center justify-between gap-2 text-left cursor-pointer group"
-            >
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="inline-flex items-center gap-2 font-mono text-xs uppercase tracking-[0.2em] text-gold font-medium">
                 <Sparkles className="w-3.5 h-3.5" />
-                <span>Presentation Showcase · Server-Auth Demo Access</span>
+                <span>Presentation Showcase · Demo Clearance</span>
               </span>
-              <ChevronDown
-                className={`w-4 h-4 text-muted transition-transform ${
-                  demoExpanded ? "rotate-180" : ""
+
+              <span
+                className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border font-mono text-[10px] uppercase tracking-[0.18em] ${
+                  demoUnlocked
+                    ? "border-emerald-500/45 bg-emerald-500/10 text-emerald-400"
+                    : "border-gold/35 bg-elevated text-gold"
                 }`}
-              />
-            </button>
+              >
+                {demoUnlocked ? (
+                  <>
+                    <Unlock className="w-3 h-3" />
+                    <span>Unlocked</span>
+                  </>
+                ) : (
+                  <>
+                    <Lock className="w-3 h-3" />
+                    <span>Passcode Locked</span>
+                  </>
+                )}
+              </span>
+            </div>
 
-            {demoExpanded && (
-              <div className="space-y-3">
-                <p className="text-xs text-muted leading-relaxed">
-                  Enabled via{" "}
-                  <code className="font-mono text-ink">
-                    NEXT_PUBLIC_ENABLE_DEMO_ACCESS=true
-                  </code>{" "}
-                  for live demos. Credentials stay server-side; disable this
-                  flag in production to hide this panel completely.
-                </p>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  {DEMO_ROLES.map((account) => {
-                    const Icon = account.icon;
-                    const isBusy = activeDemoRole === account.role;
-
-                    return (
-                      <button
-                        key={account.role}
-                        type="button"
-                        disabled={loading}
-                        onClick={() => void handleDemoEnter(account.role)}
-                        className="rounded-2xl border border-border bg-canvas/55 hover:border-gold/60 hover:bg-elevated/70 p-4 text-left transition-all cursor-pointer disabled:opacity-50 space-y-2.5 group"
-                      >
-                        <div className="flex items-start justify-between gap-2">
-                          <div className="flex items-center gap-2.5">
-                            <div className="w-9 h-9 rounded-xl border border-gold/30 bg-surface flex items-center justify-center text-gold shrink-0">
-                              <Icon className="w-4 h-4" />
-                            </div>
-                            <div>
-                              <p className="font-serif text-xl font-semibold text-ink leading-none">
-                                {account.title}
-                              </p>
-                              <p className="font-mono text-xs text-muted mt-1">
-                                {account.name}
-                              </p>
-                            </div>
-                          </div>
-
-                          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full border border-gold/45 bg-gold/10 text-[11px] font-mono uppercase tracking-wider text-gold group-hover:bg-gold/20">
-                            <Zap className="w-3 h-3" />
-                            <span>{isBusy ? "..." : "Enter"}</span>
-                          </span>
-                        </div>
-
-                        <p className="text-xs text-muted">{account.scope}</p>
-                      </button>
-                    );
-                  })}
+            {/* Staff Access Passcode Gate Bar */}
+            {demoUnlocked ? (
+              <div className="rounded-2xl border border-emerald-500/35 bg-elevated/55 px-4 py-3 flex items-center justify-between gap-3">
+                <div className="flex items-center gap-2.5 text-xs text-ink">
+                  <CheckCircle2
+                    className="w-4 h-4 shrink-0"
+                    style={{ color: "var(--status-available)" }}
+                  />
+                  <span>
+                    Clearance verified — select any role below to enter
+                    instantly.
+                  </span>
                 </div>
+                <button
+                  type="button"
+                  onClick={handleLockDemo}
+                  className="px-3 py-1 rounded-full border border-border hover:border-gold/50 font-mono text-[11px] uppercase tracking-wider text-muted hover:text-ink cursor-pointer shrink-0"
+                >
+                  Lock
+                </button>
               </div>
+            ) : (
+              <form
+                onSubmit={handleUnlockDemo}
+                className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5"
+              >
+                <div className="relative flex-1">
+                  <KeyRound className="w-4 h-4 text-gold absolute left-3.5 top-1/2 -translate-y-1/2" />
+                  <input
+                    ref={passcodeInputRef}
+                    type="password"
+                    required
+                    value={passcode}
+                    onChange={(e) => {
+                      setPasscode(e.target.value);
+                      if (demoError) setDemoError(null);
+                    }}
+                    placeholder="Enter Staff Access Passcode..."
+                    aria-label="Staff Access Passcode"
+                    className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-canvas border border-border text-sm text-ink focus:outline-none focus:border-gold transition-colors"
+                  />
+                </div>
+                <button
+                  type="submit"
+                  disabled={verifyingPasscode}
+                  className="px-5 py-2.5 rounded-xl text-xs font-mono font-semibold uppercase tracking-[0.18em] flex items-center justify-center gap-2 transition-all hover:brightness-110 disabled:opacity-60 cursor-pointer shrink-0 shadow-md"
+                  style={{
+                    background: "var(--brass-metallic)",
+                    color: "var(--accent-ink)",
+                  }}
+                >
+                  <Unlock className="w-3.5 h-3.5" />
+                  <span>{verifyingPasscode ? "Checking..." : "Unlock Roles"}</span>
+                </button>
+              </form>
             )}
+
+            {demoError && (
+              <p
+                role="alert"
+                className="text-xs font-medium px-3.5 py-2.5 rounded-xl border border-border bg-elevated"
+                style={{ color: "var(--status-occupied)" }}
+              >
+                {demoError}
+              </p>
+            )}
+
+            {/* 4 Visible Demo Role Cards (Executive Locked vs. Illuminated Unlocked State) */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              {DEMO_ROLES.map((account) => {
+                const Icon = account.icon;
+                const isBusy = activeDemoRole === account.role;
+
+                return (
+                  <button
+                    key={account.role}
+                    type="button"
+                    disabled={loading}
+                    onClick={() => void handleDemoEnter(account.role)}
+                    className={`rounded-2xl border p-4 text-left transition-all space-y-2.5 group ${
+                      demoUnlocked
+                        ? "border-gold/40 bg-canvas/70 hover:border-gold hover:bg-elevated/80 cursor-pointer shadow-sm"
+                        : "border-border/70 bg-canvas/35 opacity-60 hover:opacity-80 cursor-not-allowed"
+                    }`}
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="flex items-center gap-2.5">
+                        <div
+                          className={`w-9 h-9 rounded-xl border flex items-center justify-center shrink-0 ${
+                            demoUnlocked
+                              ? "border-gold/40 bg-surface text-gold"
+                              : "border-border bg-surface/60 text-muted"
+                          }`}
+                        >
+                          <Icon className="w-4 h-4" />
+                        </div>
+                        <div>
+                          <p className="font-serif text-xl font-semibold text-ink leading-none">
+                            {account.title}
+                          </p>
+                          <p className="font-mono text-xs text-muted mt-1">
+                            {account.name}
+                          </p>
+                        </div>
+                      </div>
+
+                      {demoUnlocked ? (
+                        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full border border-gold/55 bg-gold/15 text-[11px] font-mono uppercase tracking-wider text-gold group-hover:bg-gold/25">
+                          <Zap className="w-3 h-3" />
+                          <span>{isBusy ? "..." : "Enter"}</span>
+                        </span>
+                      ) : (
+                        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full border border-border bg-elevated/60 text-[10px] font-mono uppercase tracking-wider text-muted">
+                          <Lock className="w-3 h-3" />
+                          <span>Locked</span>
+                        </span>
+                      )}
+                    </div>
+
+                    <p className="text-xs text-muted">{account.scope}</p>
+                  </button>
+                );
+              })}
+            </div>
           </div>
         )}
       </div>
