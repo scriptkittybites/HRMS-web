@@ -485,3 +485,6 @@ SELECT
   18500.00, 10.00, 49950.00, 7492.50, 57442.50
 FROM public.rooms r WHERE r.room_number = '301'
 ON CONFLICT (booking_ref) DO NOTHING;
+
+-- 8. REFRESH POSTGREST SCHEMA CACHE
+NOTIFY pgrst, 'reload schema';
