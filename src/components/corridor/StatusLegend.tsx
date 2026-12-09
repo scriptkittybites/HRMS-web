@@ -19,20 +19,22 @@ const STATUS_ITEMS: {
 
 export function StatusLegend({ isLive }: { isLive: boolean }) {
   return (
-    <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-muted">
+    <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-xs text-muted">
       {STATUS_ITEMS.map((item) => (
         <div key={item.key} className="flex items-center gap-2">
           <span
             className="h-2.5 w-2.5 rounded-full shrink-0"
             style={{
               backgroundColor: item.colorVar,
-              boxShadow: `0 0 8px ${item.colorVar}`,
+              boxShadow: `0 0 10px ${item.colorVar}`,
             }}
           />
-          <span className="font-medium tracking-wide">{item.label}</span>
+          <span className="font-mono text-xs uppercase tracking-[0.16em]">
+            {item.label}
+          </span>
         </div>
       ))}
-      <div className="flex items-center gap-1.5 pl-2 border-l border-border">
+      <div className="flex items-center gap-2 pl-3 border-l border-border">
         <span
           className="h-2 w-2 rounded-full animate-pulse"
           style={{
@@ -41,7 +43,7 @@ export function StatusLegend({ isLive }: { isLive: boolean }) {
               : "var(--status-inactive)",
           }}
         />
-        <span className="font-mono text-[11px] uppercase tracking-wider">
+        <span className="font-mono text-xs uppercase tracking-[0.18em] text-ink">
           {isLive ? "Live Sync" : "Connecting"}
         </span>
       </div>

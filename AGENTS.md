@@ -21,7 +21,7 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
 # Luxury HRMS — Architecture & Team Conventions
 
 ## 1. Project Identity & Stack
-- **Project:** Luxury Hotel Management & Reservation System (HRMS) — *The Aurelia Dhaka* (placeholder luxury brand).
+- **Project:** Luxury Hotel Management & Reservation System (HRMS) — *Daffodil* (Grand Hotel & Residences, Dhaka).
 - **Stack:** Next.js 16 (App Router, `src/proxy.ts` instead of `middleware.ts`), TypeScript, Tailwind CSS v4, Motion (`motion/react`), Lucide Icons, Recharts, Supabase (PostgreSQL + Auth + Realtime), Zod.
 - **Currency & Tax:** Always display **BDT (৳)** (`en-BD` / `৳12,500.00`). Always apply **15% VAT** (`0.15`).
 - **Monetary Precision:** All DB money columns use `numeric(10,2)` (never floats). Snapshots (`locked_nightly_rate`, `locked_discount_percent`, `subtotal`, `vat_amount`, `total_amount`) are computed server-side at booking time and never mutated by later price changes.

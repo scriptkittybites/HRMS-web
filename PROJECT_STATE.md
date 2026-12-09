@@ -1,27 +1,20 @@
 # PROJECT_STATE.md
 
-## Current Milestone
-**Milestone 1 & Milestone 2 — Completed (Ready for Milestone 3)**
+## Current Status
+**5-Phase Production Master Plan — All 5 Phases Complete (Production Ready)**
 
 ## Completed Checklist
-- [x] **M1:** Next.js 16 + TypeScript + Tailwind v4 foundation, `DB_SCHEMA.sql` (6 tables, `numeric(10,2)`, `btree_gist` overlap exclusion, RLS, Realtime, 12-room seed), `AGENTS.md`, Supabase clients/proxy, `.env.example`
-- [x] **M2:** Supabase connected & schema executed (`get_corridor_availability` + `create_public_booking` RPCs verified)
-- [x] **M2:** Interactive 3D Hotel Corridor (`LuxuryDoor.tsx`, `CorridorScene.tsx`, `FloorSwitcher.tsx`, `StatusLegend.tsx`) with 3 floors, 12 doors, Open/Close All toggle, strict 3D layer separation (`backface-visibility: hidden`), and full recessed interior status glow (Emerald/Crimson/Amber/Slate)
-- [x] **M2:** Supabase Realtime sync on `rooms` & `bookings` for automatic live corridor updates
-- [x] **M2:** Date search (`DateSearchBar.tsx`) & atomic BDT (`৳`) / 15% VAT public booking (`BookingModal.tsx`, `src/app/actions/booking.ts`, `src/lib/validators.ts`)
-- [x] **M2:** Luxury editorial homepage (`src/app/page.tsx`) + Light/Dark `ThemeToggle.tsx`
+- [x] **Phase 1:** Nocturne default, dead-center **THE DAFFODIL** crest & spotlight hero, Living Building Elevation Deck, CAD Blueprint Lookbook, BDT/15% VAT Stay Estimator, Asymmetric Bento, Digital Key + SVG QR Lookup (`lookup_public_booking`), Realtime Telemetry Toast
+- [x] **Phase 2:** Candlelit default corridor mood, `/login` with 1-click Demo Role Quick-Fill, 4-role Demo Staff SQL seed, RBAC `requireStaffRole` guards, unified Nocturne `DashboardShell`
+- [x] **Phase 3:** Receptionist Front Desk (`/reception`), Manager Live Corridor & Yield Control (`/manager`), Printable 15% VAT Official Tax Invoice (`/invoice/[id]` + `get_booking_invoice` RPC)
+- [x] **Phase 4:** Admin Command Center (`/admin` CRUD + CSV/JSON export) & Auditor Financial Intelligence (`/auditor` Recharts + immutable checkout audit log)
+- [x] **Phase 5 & Night-Luxury Touches:**
+  - Minimalist Live `Asia/Dhaka` Navbar Clock (`DhakaClock.tsx`: `DHAKA · HH:MM AM/PM` with pulsing colon, `tabular-nums`, zero hydration mismatch)
+  - Brushed-brass Resident Hotel Cat Mascot (`DaffodilCat.tsx`) with animated Welcome Reveal (`WelcomeReveal.tsx`: blinks & waves beside *"Welcome to THE DAFFODIL"*) and floating bottom-right AI Concierge trigger (`FloatingCatConcierge.tsx` + interactive `ConciergeDrawer.tsx`)
+  - GPU-friendly `whileInView` scroll reveals (with `prefers-reduced-motion` support), Nocturne error/loading boundaries, secret hygiene audit, and production build verification
 
-## Key Files (M2)
-- `DB_SCHEMA.sql` (added `NOTIFY pgrst, 'reload schema';`)
-- `src/app/page.tsx`, `src/app/actions/booking.ts`, `src/lib/validators.ts`
-- `src/components/corridor/CorridorScene.tsx`, `LuxuryDoor.tsx`, `FloorSwitcher.tsx`, `StatusLegend.tsx`
-- `src/components/booking/DateSearchBar.tsx`, `BookingModal.tsx`
-- `src/components/ui/ThemeToggle.tsx`
-
-## Pending Milestones
-- [ ] **Milestone 3:** Reception (`/reception`), Manager (`/manager`), & 15% VAT Printable Invoice (`/invoice/[id]`)
-- [ ] **Milestone 4:** Admin (`/admin`) & Auditor (`/auditor`) Dashboards + Staff Login (`/login`) with Demo Role Quick-Fill
-- [ ] **Milestone 5:** Digital Room Key + QR, Reception Bell, Web Audio Feedback, Reduced-Motion & Mobile QA, Vercel Deploy
-
-## Exact Next Step
-Ready to start **Milestone 3** (Reception & Manager Dashboards + 15% VAT Printable Invoice).
+## Deployment Checklist (Vercel + Supabase)
+1. Ensure all RPCs & demo staff in `DB_SCHEMA.sql` (`get_corridor_availability`, `create_public_booking`, `lookup_public_booking`, `get_booking_invoice`, 4 demo staff) are executed in Supabase SQL Editor.
+2. Push repository to GitHub (`.env.local` is ignored by `.gitignore`).
+3. Import repo in Vercel and set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` in Project Settings → Environment Variables.
+4. Add your Vercel production URL to Supabase Dashboard → Authentication → URL Configuration (`Site URL` & `Redirect URLs`).

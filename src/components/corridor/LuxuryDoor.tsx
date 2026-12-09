@@ -1,33 +1,53 @@
 "use client";
 
 import { motion, useReducedMotion } from "motion/react";
-import { Lock, Sparkles, Users, Wrench } from "lucide-react";
+import { Sparkles, Users, X } from "lucide-react";
+import { playDoorSound } from "@/lib/audio";
 import { formatBDT } from "@/lib/pricing";
 import type { CorridorRoom, DisplayStatus } from "@/types/database";
 
 const STATUS_META: Record<
   DisplayStatus,
-  { label: string; colorVar: string; glowVar: string }
+  {
+    label: string;
+    closedLabel: string;
+    colorVar: string;
+    bulbCoreVar: string;
+    glowVar: string;
+    spillVar: string;
+  }
 > = {
   available: {
     label: "Available",
+    closedLabel: "Available",
     colorVar: "var(--status-available)",
+    bulbCoreVar: "var(--bulb-core-available)",
     glowVar: "var(--glow-available)",
+    spillVar: "var(--spill-available)",
   },
   occupied: {
     label: "Occupied",
+    closedLabel: "Reserved for Dates",
     colorVar: "var(--status-occupied)",
+    bulbCoreVar: "var(--bulb-core-occupied)",
     glowVar: "var(--glow-occupied)",
+    spillVar: "var(--spill-occupied)",
   },
   maintenance: {
     label: "Maintenance",
+    closedLabel: "In Maintenance",
     colorVar: "var(--status-maintenance)",
+    bulbCoreVar: "var(--bulb-core-maintenance)",
     glowVar: "var(--glow-maintenance)",
+    spillVar: "var(--spill-maintenance)",
   },
   inactive: {
     label: "Inactive",
+    closedLabel: "Currently Offline",
     colorVar: "var(--status-inactive)",
+    bulbCoreVar: "var(--bulb-core-inactive)",
     glowVar: "var(--glow-inactive)",
+    spillVar: "var(--spill-inactive)",
   },
 };
 
@@ -51,229 +71,398 @@ export function LuxuryDoor({
   const effectiveRate = Number(room.effective_nightly_rate);
   const basePrice = Number(room.base_price);
 
+  function handleDoorToggle() {
+    playDoorSound(!isOpen);
+    onToggle();
+  }
+
   return (
-    <div className="group flex flex-col items-center w-full max-w-[248px]">
-      {/* Architectural Wall Sconce Indicator (Clean, No Bulky Text Badge) */}
+    <div className="group flex flex-col items-center w-full max-w-[328px]">
+      {/* Minimalist Over-Door Brushed-Brass Transom Sconce */}
       <div
-        className="mb-3 flex items-center justify-center"
+        className="mb-4 flex flex-col items-center gap-1.5"
         title={`Suite ${room.room_number} — ${meta.label}`}
       >
         <div
-          className="h-1.5 w-10 rounded-full transition-all duration-300"
+          className="h-[3px] w-16 rounded-full opacity-85"
+          style={{ background: "var(--brass-metallic)" }}
+        />
+        <div
+          className="h-2 w-8 rounded-full transition-all duration-500"
           style={{
             backgroundColor: meta.colorVar,
-            boxShadow: `0 0 12px ${meta.colorVar}`,
+            boxShadow: `0 0 14px ${meta.colorVar}, 0 2px 20px ${meta.colorVar}`,
           }}
         />
       </div>
 
-      {/* Thick Architectural Door Frame + 3D Perspective Stage */}
+      {/* Stately Architectural Door Casing + 3D Perspective Stage (overflow-visible so -110deg door swings clear outside) */}
       <div
-        className="relative w-full h-[368px] rounded-t-xl p-3 border border-border/80 shadow-xl transition-transform duration-300 group-hover:-translate-y-0.5"
+        className="relative w-full h-[448px] rounded-t-2xl p-3.5 border border-border/80 shadow-2xl overflow-visible transition-transform duration-500 group-hover:-translate-y-0.5"
         style={{
-          backgroundColor: "var(--door-frame)",
-          perspective: "1200px",
+          background: "var(--door-frame)",
+          perspective: "1400px",
           transformStyle: "preserve-3d",
         }}
       >
-        {/* LAYER 1: Recessed Room Interior (Strictly Behind Closed Door) */}
+        {/* Inner Recessed Architectural Jamb */}
         <div
-          aria-hidden={!isOpen}
-          className={`relative z-0 w-full h-full rounded-t-md overflow-hidden flex flex-col justify-between p-4 border border-border/40 transition-opacity duration-300 ${
-            isOpen
-              ? "opacity-100 pointer-events-auto"
-              : "opacity-0 pointer-events-none"
-          }`}
+          className="relative w-full h-full rounded-t-lg p-2 shadow-inner overflow-visible"
           style={{
-            backgroundColor: "var(--bg-surface)",
+            backgroundColor: "var(--door-jamb)",
+            transformStyle: "preserve-3d",
           }}
         >
-          {/* Volumetric Status-Colored Interior Glow */}
+          {/* LAYER 1: Spacious Recessed Suite Alcove (100% Unclipped When Open) */}
           <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-0"
+            aria-hidden={!isOpen}
+            className={`relative z-0 w-full h-full rounded-t-md overflow-hidden flex flex-col justify-between p-5 border border-white/12 transition-opacity duration-500 ${
+              isOpen
+                ? "opacity-100 pointer-events-auto"
+                : "opacity-0 pointer-events-none"
+            }`}
             style={{
-              background: meta.glowVar,
+              background: "var(--alcove-surface)",
+              color: "var(--alcove-ink)",
             }}
-          />
+          >
+            {/* Subtle Architectural Suite Archway Silhouette */}
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-x-5 top-12 bottom-16 rounded-t-full border border-white/[0.07]"
+            />
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-x-0 bottom-14 h-px bg-white/[0.08]"
+            />
 
-          <div className="relative z-10 space-y-2.5">
-            <div className="flex items-center justify-between gap-2">
+            {/* Physical Recessed Ceiling Pendant & Filament Light Bulb */}
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute top-0 left-1/2 -translate-x-1/2 z-20 flex flex-col items-center"
+            >
+              <div
+                className="w-8 h-1.5 rounded-b-sm"
+                style={{ background: "var(--brass-metallic)" }}
+              />
+              <div
+                className="w-[2px] h-3.5"
+                style={{ background: "var(--brass-metallic)" }}
+              />
+              <div
+                className="w-3.5 h-2 rounded-t-xs"
+                style={{ background: "var(--brass-metallic)" }}
+              />
+              <motion.div
+                initial={false}
+                animate={{
+                  opacity: isOpen ? 1 : 0.15,
+                  scale: isOpen ? 1 : 0.9,
+                }}
+                transition={{
+                  duration: 0.45,
+                  delay: isOpen ? 0.08 : 0,
+                  ease: "easeOut",
+                }}
+                className="w-5 h-6 rounded-b-full rounded-t-sm border border-white/35"
+                style={{
+                  background: meta.bulbCoreVar,
+                  boxShadow: isOpen
+                    ? `0 0 22px ${meta.colorVar}, 0 0 48px ${meta.colorVar}`
+                    : "none",
+                }}
+              />
+            </div>
+
+            {/* Volumetric Downward Light Cone From Ceiling Bulb */}
+            <motion.div
+              aria-hidden="true"
+              initial={false}
+              animate={{ opacity: isOpen ? 1 : 0 }}
+              transition={{
+                duration: 0.6,
+                delay: isOpen ? 0.1 : 0,
+                ease: "easeOut",
+              }}
+              className="pointer-events-none absolute inset-0 z-0"
+              style={{
+                background: meta.glowVar,
+                clipPath: "polygon(34% 4%, 66% 4%, 100% 100%, 0% 100%)",
+              }}
+            />
+
+            {/* Soft Ambient Room Fill */}
+            <motion.div
+              aria-hidden="true"
+              initial={false}
+              animate={{ opacity: isOpen ? 0.85 : 0 }}
+              transition={{ duration: 0.65, delay: isOpen ? 0.12 : 0 }}
+              className="pointer-events-none absolute inset-0 z-0"
+              style={{ background: meta.glowVar }}
+            />
+
+            {/* Top Row: Clear Status Indicator + Close Trigger */}
+            <div className="relative z-10 pt-10 flex items-center justify-between gap-2">
               <span
-                className="inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-widest font-semibold"
+                className="inline-flex items-center gap-2 font-mono text-xs uppercase tracking-[0.18em] font-semibold"
                 style={{ color: meta.colorVar }}
               >
                 <span
-                  className="h-1.5 w-1.5 rounded-full"
+                  className="h-2 w-2 rounded-full"
                   style={{ backgroundColor: meta.colorVar }}
                 />
                 {meta.label}
               </span>
-              <span className="inline-flex items-center gap-1 text-[11px] font-mono text-muted">
-                <Users className="w-3 h-3" />
-                {room.capacity}
-              </span>
-            </div>
 
-            <div>
-              <p className="font-mono text-[11px] text-gold">
-                Suite {room.room_number}
-              </p>
-              <h3 className="font-serif text-xl font-semibold text-ink leading-snug">
-                {room.category_name}
-              </h3>
-            </div>
-
-            <p className="text-xs text-muted line-clamp-3 leading-relaxed">
-              {room.description}
-            </p>
-
-            {discountPercent > 0 && (
-              <span
-                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-mono uppercase tracking-wider"
-                style={{
-                  backgroundColor: "var(--accent-gold-soft)",
-                  color: "var(--accent-gold)",
-                }}
-              >
-                <Sparkles className="w-3 h-3" />
-                {discountPercent}% Off
-              </span>
-            )}
-          </div>
-
-          <div className="relative z-10 pt-3 border-t border-border/60 space-y-2.5">
-            <div>
-              <span className="block text-[10px] font-mono uppercase tracking-wider text-muted">
-                Nightly Rate (excl. VAT)
-              </span>
-              <div className="flex items-baseline gap-2">
-                <span className="font-mono text-base font-semibold text-ink">
-                  {formatBDT(effectiveRate)}
-                </span>
-                {discountPercent > 0 && (
-                  <span className="font-mono text-xs text-muted line-through">
-                    {formatBDT(basePrice)}
-                  </span>
-                )}
-              </div>
-            </div>
-
-            {isBookable ? (
               <button
                 type="button"
                 onClick={(e) => {
                   e.stopPropagation();
-                  onReserve(room);
+                  handleDoorToggle();
                 }}
-                className="w-full py-2 px-3 rounded-lg text-xs font-semibold tracking-wide text-surface transition-opacity hover:opacity-90 cursor-pointer"
-                style={{ backgroundColor: "var(--accent-gold)" }}
+                aria-label={`Close Suite ${room.room_number} door`}
+                className="w-7 h-7 rounded-full border border-white/20 bg-black/40 hover:bg-black/70 text-white/85 hover:text-white flex items-center justify-center transition-colors cursor-pointer"
               >
-                Book Now
+                <X className="w-3.5 h-3.5" />
               </button>
-            ) : (
-              <div className="w-full py-2 px-3 rounded-lg text-[11px] font-medium text-muted bg-elevated/90 border border-border flex items-center justify-center gap-1.5">
-                {room.display_status === "maintenance" ? (
-                  <>
-                    <Wrench className="w-3.5 h-3.5" />
-                    <span>Maintenance</span>
-                  </>
-                ) : (
-                  <>
-                    <Lock className="w-3.5 h-3.5" />
-                    <span>
-                      {room.display_status === "occupied"
-                        ? "Reserved"
-                        : "Inactive"}
+            </div>
+
+            {/* Bottom Editorial Suite Plaque (Generous Breathing Room, Sharp Fonts) */}
+            <div className="relative z-10 space-y-4 pt-4 border-t border-white/15">
+              <div className="space-y-1">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-mono text-xs uppercase tracking-[0.22em] text-gold font-medium">
+                    Suite {room.room_number}
+                  </span>
+                  <span
+                    className="inline-flex items-center gap-1.5 font-mono text-xs"
+                    style={{ color: "var(--alcove-muted)" }}
+                  >
+                    <Users className="w-3.5 h-3.5 text-gold" />
+                    Up to {room.capacity}
+                  </span>
+                </div>
+                <h3 className="font-serif text-2xl font-semibold tracking-wide leading-snug">
+                  {room.category_name}
+                </h3>
+              </div>
+
+              <div className="flex items-baseline justify-between gap-2">
+                <div className="flex items-baseline gap-2 flex-wrap">
+                  <span className="font-mono text-lg font-semibold">
+                    {formatBDT(effectiveRate)}
+                  </span>
+                  {discountPercent > 0 && (
+                    <span
+                      className="font-mono text-xs line-through"
+                      style={{ color: "var(--alcove-muted)" }}
+                    >
+                      {formatBDT(basePrice)}
                     </span>
-                  </>
+                  )}
+                </div>
+
+                {discountPercent > 0 && (
+                  <span
+                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-mono font-medium"
+                    style={{
+                      backgroundColor: "var(--accent-gold-soft)",
+                      color: "var(--accent-gold)",
+                    }}
+                  >
+                    <Sparkles className="w-3 h-3" />-{discountPercent}%
+                  </span>
                 )}
               </div>
-            )}
-          </div>
-        </div>
 
-        {/* LAYER 2: Minimalist 3D Swinging Door Leaf */}
-        <motion.button
-          type="button"
-          aria-expanded={isOpen}
-          aria-label={`Suite ${room.room_number}, ${room.category_name}, ${meta.label}. Click to ${isOpen ? "close" : "open"} door.`}
-          onClick={onToggle}
-          initial={false}
-          animate={
-            prefersReducedMotion
-              ? { opacity: isOpen ? 0.05 : 1 }
-              : { rotateY: isOpen ? -102 : 0 }
-          }
-          transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
-          style={{
-            backgroundColor: "var(--door-wood)",
-            transformOrigin: "left center",
-            transformStyle: "preserve-3d",
-            backfaceVisibility: "hidden",
-            pointerEvents: isOpen ? "none" : "auto",
-          }}
-          className="absolute inset-3 z-20 rounded-t-md border border-black/40 shadow-inner flex flex-col items-center justify-between py-5 px-4 cursor-pointer select-none"
-        >
-          {/* Upper Decorative Molding + Brushed Brass Plaque + Peephole */}
-          <div className="w-full flex flex-col items-center gap-3">
-            <div
-              className="px-4 py-1 rounded border shadow-sm"
+              {isBookable ? (
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onReserve(room);
+                  }}
+                  className="w-full py-3 px-4 rounded-xl text-xs font-mono font-semibold uppercase tracking-[0.18em] transition-all hover:brightness-110 cursor-pointer shadow-lg"
+                  style={{
+                    background: "var(--brass-metallic)",
+                    color: "var(--accent-ink)",
+                  }}
+                >
+                  Reserve Suite
+                </button>
+              ) : (
+                <div
+                  className="w-full py-3 px-4 rounded-xl text-xs font-mono uppercase tracking-[0.16em] text-center border border-white/15 bg-black/45"
+                  style={{ color: "var(--alcove-muted)" }}
+                >
+                  {meta.closedLabel}
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* LAYER 2: True Two-Faced 3D Solid-Core Swinging Door Slab (-110deg swings completely clear!) */}
+          <motion.div
+            initial={false}
+            animate={
+              prefersReducedMotion
+                ? { opacity: isOpen ? 0 : 1 }
+                : { rotateY: isOpen ? -110 : 0 }
+            }
+            transition={{ duration: 0.9, ease: [0.16, 1, 0.3, 1] }}
+            style={{
+              transformOrigin: "left center",
+              transformStyle: "preserve-3d",
+              pointerEvents: prefersReducedMotion && isOpen ? "none" : "auto",
+            }}
+            className="absolute inset-2 z-20"
+          >
+            {/* FRONT CORRIDOR FACE (rotateY 0deg) */}
+            <button
+              type="button"
+              aria-expanded={isOpen}
+              aria-label={`Suite ${room.room_number}, ${room.category_name}, ${meta.label}. Click to open door.`}
+              onClick={handleDoorToggle}
               style={{
-                borderColor: "var(--accent-gold)",
-                backgroundColor: "rgba(0, 0, 0, 0.28)",
+                background: "var(--door-wood)",
+                backfaceVisibility: "hidden",
+              }}
+              className="absolute inset-0 rounded-t-md border border-black/50 shadow-2xl flex flex-col items-center justify-between py-7 px-5 cursor-pointer select-none"
+            >
+              {/* Subtle Specular Vertical Timber Sheen */}
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 rounded-t-md opacity-35"
+                style={{
+                  background:
+                    "linear-gradient(90deg, rgba(255,255,255,0.06) 0%, transparent 18%, transparent 82%, rgba(0,0,0,0.3) 100%)",
+                }}
+              />
+
+              {/* Upper Door: Engraved Brushed-Brass Plaque + Optical Peephole + Molded Panel */}
+              <div className="relative z-10 w-full flex flex-col items-center gap-4">
+                <div
+                  className="relative px-6 py-2 rounded-xs border shadow-md"
+                  style={{
+                    borderColor: "var(--accent-gold)",
+                    background:
+                      "linear-gradient(145deg, rgba(22,17,13,0.92), rgba(10,8,6,0.96))",
+                  }}
+                >
+                  <span className="absolute top-1.5 left-1.5 w-1 h-1 rounded-full bg-gold/65" />
+                  <span className="absolute top-1.5 right-1.5 w-1 h-1 rounded-full bg-gold/65" />
+                  <span className="absolute bottom-1.5 left-1.5 w-1 h-1 rounded-full bg-gold/65" />
+                  <span className="absolute bottom-1.5 right-1.5 w-1 h-1 rounded-full bg-gold/65" />
+                  <span
+                    className="font-serif text-2xl font-semibold tracking-[0.2em]"
+                    style={{ color: "var(--accent-gold)" }}
+                  >
+                    {room.room_number}
+                  </span>
+                </div>
+
+                {/* Optical Glass Peephole */}
+                <div
+                  aria-hidden="true"
+                  className="w-3 h-3 rounded-full p-[1.5px] shadow-sm"
+                  style={{ background: "var(--brass-metallic)" }}
+                >
+                  <div className="w-full h-full rounded-full bg-black/85 shadow-inner" />
+                </div>
+
+                {/* Upper Double-Stepped Recessed Architectural Panel */}
+                <div
+                  className="w-full h-28 rounded-xs p-2 border bg-black/20 shadow-inner"
+                  style={{ borderColor: "var(--door-molding-border)" }}
+                >
+                  <div className="w-full h-full border border-white/[0.06] bg-black/10" />
+                </div>
+              </div>
+
+              {/* Right-Edge Sculpted Metallic Brass Lever Handle & Escutcheon */}
+              <div className="relative z-10 w-full flex items-center justify-end pr-0.5">
+                <div className="relative flex items-center">
+                  <span
+                    className="w-8 h-2 rounded-full shadow-lg -mr-1.5 z-10"
+                    style={{ background: "var(--brass-metallic)" }}
+                  />
+                  <span
+                    className="w-3.5 h-9 rounded-xs border border-black/40 flex flex-col items-center justify-end pb-1.5 shadow-md"
+                    style={{ background: "var(--brass-metallic)" }}
+                  >
+                    <span className="w-1 h-2 rounded-full bg-black/60" />
+                  </span>
+                </div>
+              </div>
+
+              {/* Lower Wainscot Recessed Panel */}
+              <div
+                className="relative z-10 w-full h-28 rounded-xs p-2 border bg-black/20 shadow-inner"
+                style={{ borderColor: "var(--door-molding-border)" }}
+              >
+                <div className="w-full h-full border border-white/[0.06] bg-black/10" />
+              </div>
+            </button>
+
+            {/* INNER SUITE BACK FACE (rotateY 180deg — Visible When Swung to -110deg!) */}
+            <button
+              type="button"
+              aria-label={`Close Suite ${room.room_number} door`}
+              onClick={handleDoorToggle}
+              style={{
+                background: "var(--door-back)",
+                transform: "rotateY(180deg)",
+                backfaceVisibility: "hidden",
+              }}
+              className="absolute inset-0 rounded-t-md border border-black/50 shadow-2xl flex flex-col items-center justify-between py-7 px-5 cursor-pointer select-none"
+            >
+              <div
+                className="w-full h-36 rounded-xs border bg-black/20 shadow-inner"
+                style={{ borderColor: "var(--door-molding-border)" }}
+              />
+              <div className="w-full flex items-center justify-start pl-1">
+                <span
+                  className="w-7 h-1.5 rounded-full shadow-md"
+                  style={{ background: "var(--brass-metallic)" }}
+                />
+              </div>
+              <div
+                className="w-full h-28 rounded-xs border bg-black/20 shadow-inner"
+                style={{ borderColor: "var(--door-molding-border)" }}
+              />
+            </button>
+
+            {/* 3D SOLID-TIMBER LOCK-STILE EDGE (rotateY 90deg) */}
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute top-0 -right-[6px] w-[6px] h-full flex items-center justify-center"
+              style={{
+                background: "var(--door-edge)",
+                transform: "rotateY(90deg)",
+                transformOrigin: "left center",
               }}
             >
               <span
-                className="font-serif text-xl font-semibold tracking-widest"
-                style={{ color: "var(--accent-gold)" }}
-              >
-                {room.room_number}
-              </span>
-            </div>
-
-            {/* Realistic Peephole */}
-            <div
-              aria-hidden="true"
-              className="w-2.5 h-2.5 rounded-full border border-white/25 bg-black/70 shadow-inner"
-            />
-
-            {/* Upper Recessed Molding Panel */}
-            <div className="w-full h-24 rounded-sm border border-white/10 bg-black/15 shadow-inner" />
-          </div>
-
-          {/* Right-Edge Metallic Brass Lever Handle */}
-          <div className="w-full flex items-center justify-end pr-1">
-            <div className="relative flex items-center">
-              <span
-                className="w-6 h-1.5 rounded-full shadow-md -mr-1 z-10"
-                style={{ backgroundColor: "var(--accent-gold)" }}
+                className="w-[3px] h-6 rounded-xs"
+                style={{ background: "var(--brass-metallic)" }}
               />
-              <span
-                className="w-2.5 h-7 rounded-sm border border-black/30"
-                style={{ backgroundColor: "var(--accent-gold)" }}
-              />
-            </div>
-          </div>
-
-          {/* Lower Recessed Molding Panel */}
-          <div className="w-full h-24 rounded-sm border border-white/10 bg-black/15 shadow-inner" />
-        </motion.button>
+            </span>
+          </motion.div>
+        </div>
       </div>
 
-      {/* Subtle Floor Threshold & Close Helper */}
-      <div className="w-full h-2 rounded-b-sm bg-black/25 border-x border-b border-border/50" />
-      <div className="mt-2 h-6 flex items-center justify-center">
-        {isOpen && (
-          <button
-            type="button"
-            onClick={onToggle}
-            className="font-mono text-[11px] uppercase tracking-wider text-muted hover:text-ink underline underline-offset-4 cursor-pointer"
-          >
-            Close Door
-          </button>
-        )}
-      </div>
+      {/* Stone & Brass Threshold Sill */}
+      <div className="w-full h-2.5 rounded-b-sm bg-black/45 border-x border-b border-border/60" />
+
+      {/* Volumetric Status Floor Light Spill Pool */}
+      <div
+        aria-hidden="true"
+        className="w-4/5 h-5 -mt-1 rounded-full blur-md transition-opacity duration-700 pointer-events-none"
+        style={{
+          background: meta.spillVar,
+          opacity: isOpen ? 0.92 : 0,
+        }}
+      />
     </div>
   );
 }

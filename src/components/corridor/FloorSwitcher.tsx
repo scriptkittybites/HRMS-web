@@ -1,16 +1,25 @@
 "use client";
 
+import { motion } from "motion/react";
 import { DoorClosed, DoorOpen } from "lucide-react";
 
-const FLOORS = [
-  { floor: 1, label: "Floor 01", wing: "Single Wing" },
-  { floor: 2, label: "Floor 02", wing: "Double Wing" },
-  { floor: 3, label: "Floor 03", wing: "Luxury Suite Wing" },
-] as const;
+export type FloorFilter = "all" | 1 | 2 | 3;
+
+const FLOOR_TABS: {
+  value: FloorFilter;
+  numeral: string;
+  wing: string;
+  subtitle: string;
+}[] = [
+  { value: "all", numeral: "ALL", wing: "All Wings", subtitle: "Grand Atrium" },
+  { value: 1, numeral: "01", wing: "Single Wing", subtitle: "Floor 01" },
+  { value: 2, numeral: "02", wing: "Double Wing", subtitle: "Floor 02" },
+  { value: 3, numeral: "03", wing: "Grand Suites", subtitle: "Floor 03" },
+];
 
 interface FloorSwitcherProps {
-  selectedFloor: number;
-  onSelectFloor: (floor: number) => void;
+  selectedFloor: FloorFilter;
+  onSelectFloor: (floor: FloorFilter) => void;
   allOpen: boolean;
   onToggleAllDoors: () => void;
 }
@@ -22,31 +31,45 @@ export function FloorSwitcher({
   onToggleAllDoors,
 }: FloorSwitcherProps) {
   return (
-    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-border">
+    <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-6 border-b border-border">
       <div
         role="tablist"
-        aria-label="Hotel Floors"
-        className="inline-flex flex-wrap items-center gap-2 p-1.5 rounded-xl bg-elevated border border-border"
+        aria-label="THE DAFFODIL Residential Wings"
+        className="inline-flex flex-wrap items-center gap-1.5 sm:gap-2"
       >
-        {FLOORS.map((item) => {
-          const active = selectedFloor === item.floor;
+        {FLOOR_TABS.map((item) => {
+          const active = selectedFloor === item.value;
           return (
             <button
-              key={item.floor}
+              key={String(item.value)}
               role="tab"
               aria-selected={active}
               type="button"
-              onClick={() => onSelectFloor(item.floor)}
-              className={`px-4 py-2 rounded-lg text-left transition-colors cursor-pointer ${
-                active
-                  ? "bg-surface text-ink shadow-sm border border-border"
-                  : "text-muted hover:text-ink"
+              onClick={() => onSelectFloor(item.value)}
+              className={`relative px-4 py-3 rounded-xl text-left transition-colors cursor-pointer ${
+                active ? "text-ink" : "text-muted hover:text-ink"
               }`}
             >
-              <span className="block font-mono text-[11px] uppercase tracking-widest text-gold">
-                {item.label}
-              </span>
-              <span className="block text-xs font-medium">{item.wing}</span>
+              {active && (
+                <motion.div
+                  layoutId="daffodil-floor-indicator"
+                  transition={{ type: "spring", stiffness: 360, damping: 32 }}
+                  className="absolute inset-0 rounded-xl border border-gold/45 bg-surface shadow-sm"
+                />
+              )}
+              <div className="relative z-10 flex items-baseline gap-2.5">
+                <span className="font-serif text-xl font-semibold text-gold leading-none">
+                  {item.numeral}
+                </span>
+                <div>
+                  <span className="block text-sm font-medium tracking-wide leading-tight">
+                    {item.wing}
+                  </span>
+                  <span className="block font-mono text-xs text-muted">
+                    {item.subtitle}
+                  </span>
+                </div>
+              </div>
             </button>
           );
         })}
@@ -55,17 +78,17 @@ export function FloorSwitcher({
       <button
         type="button"
         onClick={onToggleAllDoors}
-        className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border border-border bg-surface hover:bg-elevated text-xs font-medium text-ink transition-colors cursor-pointer"
+        className="inline-flex items-center justify-center gap-2.5 px-5 py-2.5 rounded-full border border-border hover:border-gold/60 bg-surface text-xs font-mono uppercase tracking-[0.18em] text-ink transition-colors cursor-pointer self-start lg:self-auto"
       >
         {allOpen ? (
           <>
             <DoorClosed className="w-4 h-4 text-gold" />
-            <span>Close All Doors</span>
+            <span>Close All Suites</span>
           </>
         ) : (
           <>
             <DoorOpen className="w-4 h-4 text-gold" />
-            <span>Open All Doors</span>
+            <span>Open All Suites</span>
           </>
         )}
       </button>

@@ -1,64 +1,117 @@
 @import "tailwindcss";
 
-:root {
-  /* Core Surfaces & Typography (Quiet Architectural Luxury - Light) */
-  --bg-canvas: #f7f4ef;
-  --bg-surface: #ffffff;
-  --bg-elevated: #efeae1;
-  --text-primary: #1a1816;
-  --text-muted: #6b645c;
-  --border-subtle: #e2dbd0;
-
-  /* Luxury Brass Accents */
-  --accent-gold: #b08d57;
-  --accent-gold-hover: #967543;
-  --accent-gold-soft: rgba(176, 141, 87, 0.14);
-
-  /* Corridor Architectural Surfaces */
-  --corridor-wall: #ebe5dc;
-  --corridor-floor: #ded6ca;
-  --door-wood: #3a2d24;
-  --door-frame: #271e18;
-
-  /* Live Status Sconces */
-  --status-available: #15803d;
-  --status-occupied: #b91c1c;
-  --status-maintenance: #d97706;
-  --status-inactive: #64748b;
-
-  /* 3D Recessed Room Interior Glows */
-  --glow-available: radial-gradient(circle at 50% 40%, rgba(34, 197, 94, 0.38), rgba(21, 128, 61, 0.12) 65%, transparent 100%);
-  --glow-occupied: radial-gradient(circle at 50% 40%, rgba(239, 68, 68, 0.4), rgba(185, 28, 28, 0.14) 65%, transparent 100%);
-  --glow-maintenance: radial-gradient(circle at 50% 40%, rgba(245, 158, 11, 0.4), rgba(217, 119, 6, 0.14) 65%, transparent 100%);
-  --glow-inactive: radial-gradient(circle at 50% 40%, rgba(148, 163, 184, 0.28), rgba(100, 116, 139, 0.1) 65%, transparent 100%);
-}
-
+:root,
 [data-theme="dark"] {
-  --bg-canvas: #0f0e0d;
-  --bg-surface: #181614;
-  --bg-elevated: #221f1c;
-  --text-primary: #f5f1ea;
-  --text-muted: #a39b91;
-  --border-subtle: #2e2a25;
+  /* Nocturne Architectural (Default 5-Star Evening Luxury) */
+  color-scheme: dark;
+  --bg-canvas: #0b0a09;
+  --bg-surface: #141210;
+  --bg-elevated: #1c1916;
+  --bg-glass: rgba(16, 14, 12, 0.78);
+  --text-primary: #faf6ee;
+  --text-muted: #c2b8a9;
+  --border-subtle: rgba(214, 184, 130, 0.18);
+  --border-strong: rgba(214, 184, 130, 0.38);
 
-  --accent-gold: #c9a86c;
-  --accent-gold-hover: #dfc088;
-  --accent-gold-soft: rgba(201, 168, 108, 0.16);
+  /* Brushed Champagne Brass */
+  --accent-gold: #d6b578;
+  --accent-gold-hover: #e6c992;
+  --accent-gold-soft: rgba(201, 169, 110, 0.14);
+  --accent-ink: #120f0c;
+  --brass-metallic: linear-gradient(135deg, #e5c992 0%, #b89252 48%, #8b6932 100%);
 
-  --corridor-wall: #161412;
-  --corridor-floor: #100e0d;
-  --door-wood: #2a2019;
-  --door-frame: #1c1510;
+  /* Architectural Hallway & Door Materiality */
+  --corridor-ceiling: radial-gradient(ellipse 80% 45% at 50% 0%, rgba(214, 184, 130, 0.12), transparent 72%);
+  --corridor-wall: linear-gradient(180deg, #151210 0%, #100e0c 58%, #0c0a09 100%);
+  --corridor-wainscot: rgba(214, 184, 130, 0.12);
+  --corridor-floor: linear-gradient(180deg, #0d0b0a 0%, #14110e 55%, #090807 100%);
+  --hero-spotlight: radial-gradient(ellipse 65% 50% at 50% 25%, rgba(214, 181, 120, 0.14), transparent 76%);
+  --blueprint-grid: rgba(214, 181, 120, 0.08);
+  --blueprint-stroke: rgba(214, 181, 120, 0.58);
 
-  --status-available: #22c55e;
-  --status-occupied: #ef4444;
-  --status-maintenance: #f59e0b;
+  --door-frame: linear-gradient(180deg, #1f1914 0%, #14100d 100%);
+  --door-jamb: #090706;
+  --door-wood: linear-gradient(165deg, #2d221b 0%, #1e1611 52%, #140f0c 100%);
+  --door-back: linear-gradient(165deg, #241b15 0%, #17110d 100%);
+  --door-wood-solid: #211914;
+  --door-edge: linear-gradient(180deg, #4b382a 0%, #2d2118 55%, #1e1610 100%);
+  --door-molding-border: rgba(214, 184, 130, 0.18);
+  --alcove-surface: linear-gradient(180deg, #0d0b0a 0%, #13100e 65%, #0b0908 100%);
+  --alcove-ink: #faf6ee;
+  --alcove-muted: #cfc5b6;
+
+  /* Live Status Jewels */
+  --status-available: #34d399;
+  --status-occupied: #f87171;
+  --status-maintenance: #fbbf24;
   --status-inactive: #94a3b8;
 
-  --glow-available: radial-gradient(circle at 50% 40%, rgba(34, 197, 94, 0.45), rgba(21, 128, 61, 0.16) 65%, transparent 100%);
-  --glow-occupied: radial-gradient(circle at 50% 40%, rgba(239, 68, 68, 0.48), rgba(185, 28, 28, 0.18) 65%, transparent 100%);
-  --glow-maintenance: radial-gradient(circle at 50% 40%, rgba(245, 158, 11, 0.48), rgba(217, 119, 6, 0.18) 65%, transparent 100%);
-  --glow-inactive: radial-gradient(circle at 50% 40%, rgba(148, 163, 184, 0.3), rgba(100, 116, 139, 0.12) 65%, transparent 100%);
+  /* Physical Ceiling Filament Bulb Cores */
+  --bulb-core-available: radial-gradient(circle at 50% 45%, #ecfdf5 0%, #6ee7b7 45%, #10b981 100%);
+  --bulb-core-occupied: radial-gradient(circle at 50% 45%, #fef2f2 0%, #fca5a5 45%, #ef4444 100%);
+  --bulb-core-maintenance: radial-gradient(circle at 50% 45%, #fffbeb 0%, #fcd34d 45%, #f59e0b 100%);
+  --bulb-core-inactive: radial-gradient(circle at 50% 45%, #f8fafc 0%, #cbd5e1 45%, #64748b 100%);
+
+  /* Volumetric Downward Light Cones */
+  --glow-available: radial-gradient(ellipse 95% 85% at 50% 8%, rgba(52, 211, 153, 0.42) 0%, rgba(16, 185, 129, 0.16) 48%, transparent 88%);
+  --glow-occupied: radial-gradient(ellipse 95% 85% at 50% 8%, rgba(248, 113, 113, 0.44) 0%, rgba(220, 38, 38, 0.18) 48%, transparent 88%);
+  --glow-maintenance: radial-gradient(ellipse 95% 85% at 50% 8%, rgba(251, 191, 36, 0.44) 0%, rgba(217, 119, 6, 0.18) 48%, transparent 88%);
+  --glow-inactive: radial-gradient(ellipse 95% 85% at 50% 8%, rgba(148, 163, 184, 0.3) 0%, rgba(100, 116, 139, 0.12) 48%, transparent 88%);
+
+  /* Hallway Floor Light Spill Pools */
+  --spill-available: radial-gradient(ellipse at center, rgba(52, 211, 153, 0.45) 0%, rgba(16, 185, 129, 0.14) 55%, transparent 100%);
+  --spill-occupied: radial-gradient(ellipse at center, rgba(248, 113, 113, 0.48) 0%, rgba(220, 38, 38, 0.15) 55%, transparent 100%);
+  --spill-maintenance: radial-gradient(ellipse at center, rgba(251, 191, 36, 0.46) 0%, rgba(217, 119, 6, 0.15) 55%, transparent 100%);
+  --spill-inactive: radial-gradient(ellipse at center, rgba(148, 163, 184, 0.3) 0%, rgba(100, 116, 139, 0.1) 55%, transparent 100%);
+}
+
+[data-theme="light"] {
+  /* Travertine Day (Warm Limestone Luxury) */
+  color-scheme: light;
+  --bg-canvas: #f5f1ea;
+  --bg-surface: #fcfaf6;
+  --bg-elevated: #ebe4d8;
+  --bg-glass: rgba(252, 250, 246, 0.84);
+  --text-primary: #171412;
+  --text-muted: #574e44;
+  --border-subtle: rgba(145, 114, 65, 0.22);
+  --border-strong: rgba(145, 114, 65, 0.42);
+
+  --accent-gold: #8f6d35;
+  --accent-gold-hover: #755828;
+  --accent-gold-soft: rgba(154, 120, 64, 0.12);
+  --accent-ink: #fcfaf6;
+
+  --corridor-ceiling: radial-gradient(ellipse 80% 45% at 50% 0%, rgba(176, 141, 87, 0.16), transparent 72%);
+  --corridor-wall: linear-gradient(180deg, #efe9df 0%, #e7dfd3 58%, #ddd4c6 100%);
+  --corridor-wainscot: rgba(145, 114, 65, 0.22);
+  --corridor-floor: linear-gradient(180deg, #d8cfc0 0%, #e4dccf 55%, #cfc5b5 100%);
+  --hero-spotlight: radial-gradient(ellipse 65% 50% at 50% 25%, rgba(176, 141, 87, 0.14), transparent 76%);
+  --blueprint-grid: rgba(143, 109, 53, 0.11);
+  --blueprint-stroke: rgba(143, 109, 53, 0.65);
+
+  --door-frame: linear-gradient(180deg, #2b211a 0%, #1d1611 100%);
+  --door-jamb: #120e0b;
+  --door-wood: linear-gradient(165deg, #3c2e24 0%, #2a2019 52%, #1d1611 100%);
+  --door-back: linear-gradient(165deg, #31251d 0%, #1f1712 100%);
+  --door-wood-solid: #2d221b;
+  --door-edge: linear-gradient(180deg, #594333 0%, #3a2b20 55%, #241b14 100%);
+  --door-molding-border: rgba(214, 184, 130, 0.24);
+  --alcove-surface: linear-gradient(180deg, #161311 0%, #1c1815 65%, #120f0d 100%);
+  --alcove-ink: #faf6ee;
+  --alcove-muted: #cfc5b6;
+
+  --status-available: #10b981;
+  --status-occupied: #dc2626;
+  --status-maintenance: #d97706;
+  --status-inactive: #64748b;
+}
+
+[data-corridor-mood="candlelight"] {
+  --corridor-ceiling: radial-gradient(ellipse 85% 50% at 50% 0%, rgba(245, 179, 92, 0.24), transparent 76%);
+  --corridor-wall: linear-gradient(180deg, #1f160f 0%, #16100b 58%, #100b08 100%);
+  --corridor-wainscot: rgba(235, 182, 108, 0.24);
+  --corridor-floor: linear-gradient(180deg, #16100b 0%, #1f1610 55%, #0e0a07 100%);
 }
 
 @theme inline {

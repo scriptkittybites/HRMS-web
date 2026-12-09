@@ -1,5 +1,5 @@
 -- ============================================================================
--- LUXURY HRMS — PostgreSQL Schema, Constraints, RPCs, RLS, Realtime & Seed
+-- DAFFODIL GRAND HOTEL & RESIDENCES — PostgreSQL Schema, Constraints, RPCs, RLS, Realtime & Seed
 -- Target: Supabase (PostgreSQL 15+)
 -- Idempotent: Safe to re-run without creating duplicate records.
 -- ============================================================================
@@ -269,7 +269,7 @@ BEGIN
   v_subtotal := ROUND(v_nightly * v_nights, 2);
   v_vat := ROUND(v_subtotal * 0.15, 2);
   v_total := v_subtotal + v_vat;
-  v_ref := 'AUR-' || UPPER(SUBSTRING(REPLACE(gen_random_uuid()::TEXT, '-', '') FROM 1 FOR 6));
+  v_ref := 'DAF-' || UPPER(SUBSTRING(REPLACE(gen_random_uuid()::TEXT, '-', '') FROM 1 FOR 6));
 
   INSERT INTO public.bookings (
     booking_ref, room_id, guest_name, guest_email, guest_phone,
@@ -287,6 +287,108 @@ BEGIN
 
   RETURN v_booking;
 END;
+$$;
+
+-- 4.4 Public Guest Key Lookup RPC (requires exact booking_ref + guest_email match; zero PII leak)
+CREATE OR REPLACE FUNCTION public.lookup_public_booking(
+  p_booking_ref TEXT,
+  p_guest_email TEXT
+)
+RETURNS TABLE (
+  id UUID,
+  booking_ref TEXT,
+  guest_name TEXT,
+  guest_email TEXT,
+  check_in DATE,
+  check_out DATE,
+  status public.booking_status,
+  locked_nightly_rate NUMERIC(10,2),
+  locked_discount_percent NUMERIC(5,2),
+  subtotal NUMERIC(10,2),
+  vat_amount NUMERIC(10,2),
+  total_amount NUMERIC(10,2),
+  room_number TEXT,
+  floor INTEGER,
+  category_name TEXT
+)
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = public
+AS $$
+  SELECT
+    b.id,
+    b.booking_ref,
+    b.guest_name,
+    b.guest_email,
+    b.check_in,
+    b.check_out,
+    b.status,
+    b.locked_nightly_rate,
+    b.locked_discount_percent,
+    b.subtotal,
+    b.vat_amount,
+    b.total_amount,
+    r.room_number,
+    r.floor,
+    rc.name AS category_name
+  FROM public.bookings b
+  JOIN public.rooms r ON r.id = b.room_id
+  JOIN public.room_categories rc ON rc.id = r.category_id
+  WHERE UPPER(TRIM(b.booking_ref)) = UPPER(TRIM(p_booking_ref))
+    AND LOWER(TRIM(b.guest_email)) = LOWER(TRIM(p_guest_email))
+  LIMIT 1;
+$$;
+
+-- 4.5 Scoped Booking Invoice RPC (used by /invoice/[id] for guests & staff)
+CREATE OR REPLACE FUNCTION public.get_booking_invoice(p_booking_id UUID)
+RETURNS TABLE (
+  id UUID,
+  booking_ref TEXT,
+  guest_name TEXT,
+  guest_email TEXT,
+  guest_phone TEXT,
+  check_in DATE,
+  check_out DATE,
+  status public.booking_status,
+  locked_nightly_rate NUMERIC(10,2),
+  locked_discount_percent NUMERIC(5,2),
+  subtotal NUMERIC(10,2),
+  vat_amount NUMERIC(10,2),
+  total_amount NUMERIC(10,2),
+  created_at TIMESTAMPTZ,
+  room_number TEXT,
+  floor INTEGER,
+  category_name TEXT
+)
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = public
+AS $$
+  SELECT
+    b.id,
+    b.booking_ref,
+    b.guest_name,
+    b.guest_email,
+    b.guest_phone,
+    b.check_in,
+    b.check_out,
+    b.status,
+    b.locked_nightly_rate,
+    b.locked_discount_percent,
+    b.subtotal,
+    b.vat_amount,
+    b.total_amount,
+    b.created_at,
+    r.room_number,
+    r.floor,
+    rc.name AS category_name
+  FROM public.bookings b
+  JOIN public.rooms r ON r.id = b.room_id
+  JOIN public.room_categories rc ON rc.id = r.category_id
+  WHERE b.id = p_booking_id
+  LIMIT 1;
 $$;
 
 -- 5. ROW LEVEL SECURITY (RLS)
@@ -364,6 +466,8 @@ CREATE POLICY "Staff insert audit logs" ON public.audit_logs
 -- Grant RPC execution to anon & authenticated
 GRANT EXECUTE ON FUNCTION public.get_corridor_availability(DATE, DATE) TO anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.create_public_booking(UUID, TEXT, TEXT, TEXT, DATE, DATE) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.lookup_public_booking(TEXT, TEXT) TO anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.get_booking_invoice(UUID) TO anon, authenticated;
 
 -- 6. SUPABASE REALTIME PUBLICATION (Idempotent)
 DO $$ BEGIN
@@ -407,7 +511,7 @@ VALUES
   )
 ON CONFLICT (slug) DO NOTHING;
 
--- 7.2 12 Rooms (Floor 1: 101-104, Floor 2: 201-204, Floor 3: 301-304)
+-- 7.2 18 Suites (Floor 1: 101-106, Floor 2: 201-206, Floor 3: 301-306)
 WITH cat AS (
   SELECT id, slug FROM public.room_categories
 )
@@ -419,14 +523,20 @@ FROM (
     ('102', 1, 'single-wing', 'ready', 2),
     ('103', 1, 'single-wing', 'ready', 3),
     ('104', 1, 'single-wing', 'maintenance', 4),
+    ('105', 1, 'single-wing', 'ready', 5),
+    ('106', 1, 'single-wing', 'ready', 6),
     ('201', 2, 'double-wing', 'ready', 1),
     ('202', 2, 'double-wing', 'ready', 2),
     ('203', 2, 'double-wing', 'ready', 3),
     ('204', 2, 'double-wing', 'inactive', 4),
+    ('205', 2, 'double-wing', 'ready', 5),
+    ('206', 2, 'double-wing', 'ready', 6),
     ('301', 3, 'luxury-suite-wing', 'ready', 1),
     ('302', 3, 'luxury-suite-wing', 'maintenance', 2),
     ('303', 3, 'luxury-suite-wing', 'ready', 3),
-    ('304', 3, 'luxury-suite-wing', 'ready', 4)
+    ('304', 3, 'luxury-suite-wing', 'ready', 4),
+    ('305', 3, 'luxury-suite-wing', 'ready', 5),
+    ('306', 3, 'luxury-suite-wing', 'ready', 6)
 ) AS v(room_number, floor, slug, physical_status, corridor_order)
 JOIN cat c ON c.slug = v.slug
 ON CONFLICT (room_number) DO NOTHING;
@@ -485,6 +595,114 @@ SELECT
   18500.00, 10.00, 49950.00, 7492.50, 57442.50
 FROM public.rooms r WHERE r.room_number = '301'
 ON CONFLICT (booking_ref) DO NOTHING;
+
+-- 7.5 Auto-Profile Trigger & Idempotent 4-Role Demo Staff Seed (Password: Daffodil@2026)
+CREATE OR REPLACE FUNCTION public.handle_new_auth_user()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+  v_role public.staff_role;
+  v_name TEXT;
+BEGIN
+  v_role := CASE
+    WHEN NEW.raw_user_meta_data->>'role' IN ('admin', 'manager', 'receptionist', 'auditor')
+      THEN (NEW.raw_user_meta_data->>'role')::public.staff_role
+    WHEN LOWER(NEW.email) = 'admin@daffodil.hotel' THEN 'admin'::public.staff_role
+    WHEN LOWER(NEW.email) = 'manager@daffodil.hotel' THEN 'manager'::public.staff_role
+    WHEN LOWER(NEW.email) = 'auditor@daffodil.hotel' THEN 'auditor'::public.staff_role
+    ELSE 'receptionist'::public.staff_role
+  END;
+
+  v_name := COALESCE(
+    NULLIF(TRIM(NEW.raw_user_meta_data->>'full_name'), ''),
+    SPLIT_PART(NEW.email, '@', 1)
+  );
+
+  INSERT INTO public.profiles (id, full_name, email, role, is_active)
+  VALUES (NEW.id, v_name, LOWER(NEW.email), v_role, true)
+  ON CONFLICT (id) DO NOTHING;
+
+  RETURN NEW;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS on_auth_user_created ON auth.users;
+CREATE TRIGGER on_auth_user_created
+  AFTER INSERT ON auth.users
+  FOR EACH ROW EXECUTE FUNCTION public.handle_new_auth_user();
+
+DO $$
+DECLARE
+  demo RECORD;
+  v_uid UUID;
+BEGIN
+  FOR demo IN
+    SELECT * FROM (
+      VALUES
+        ('00000000-0000-0000-0000-000000000101'::UUID, 'admin@daffodil.hotel', 'Amina Vance', 'admin'),
+        ('00000000-0000-0000-0000-000000000102'::UUID, 'manager@daffodil.hotel', 'Rafiq Chowdhury', 'manager'),
+        ('00000000-0000-0000-0000-000000000103'::UUID, 'reception@daffodil.hotel', 'Nadia Islam', 'receptionist'),
+        ('00000000-0000-0000-0000-000000000104'::UUID, 'auditor@daffodil.hotel', 'Tariq Mahmud', 'auditor')
+    ) AS t(id, email, full_name, staff_role)
+  LOOP
+    SELECT id INTO v_uid FROM auth.users WHERE LOWER(email) = LOWER(demo.email) LIMIT 1;
+
+    IF v_uid IS NULL THEN
+      INSERT INTO auth.users (
+        instance_id, id, aud, role, email, encrypted_password,
+        email_confirmed_at, raw_app_meta_data, raw_user_meta_data,
+        created_at, updated_at,
+        confirmation_token, recovery_token, email_change,
+        email_change_token_new, email_change_token_current, reauthentication_token,
+        is_sso_user, is_anonymous
+      )
+      VALUES (
+        '00000000-0000-0000-0000-000000000000'::UUID,
+        demo.id,
+        'authenticated',
+        'authenticated',
+        demo.email,
+        crypt('Daffodil@2026', gen_salt('bf')),
+        now(),
+        '{"provider":"email","providers":["email"]}'::jsonb,
+        jsonb_build_object('full_name', demo.full_name, 'role', demo.staff_role),
+        now(),
+        now(),
+        '', '', '', '', '', '',
+        false, false
+      );
+      v_uid := demo.id;
+    END IF;
+
+    INSERT INTO auth.identities (
+      id, user_id, provider_id, identity_data, provider,
+      last_sign_in_at, created_at, updated_at
+    )
+    SELECT
+      gen_random_uuid(),
+      v_uid,
+      v_uid::TEXT,
+      jsonb_build_object('sub', v_uid::TEXT, 'email', demo.email, 'email_verified', true),
+      'email',
+      now(),
+      now(),
+      now()
+    WHERE NOT EXISTS (
+      SELECT 1 FROM auth.identities
+      WHERE user_id = v_uid AND provider = 'email'
+    );
+
+    INSERT INTO public.profiles (id, full_name, email, role, is_active)
+    VALUES (v_uid, demo.full_name, demo.email, demo.staff_role::public.staff_role, true)
+    ON CONFLICT (id) DO UPDATE
+      SET full_name = EXCLUDED.full_name,
+          role = EXCLUDED.role,
+          is_active = true;
+  END LOOP;
+END $$;
 
 -- 8. REFRESH POSTGREST SCHEMA CACHE
 NOTIFY pgrst, 'reload schema';

@@ -3,8 +3,8 @@
 import { useSyncExternalStore } from "react";
 import { Moon, Sun } from "lucide-react";
 
-const STORAGE_KEY = "aurelia-theme";
-const THEME_EVENT = "aurelia-theme-change";
+const STORAGE_KEY = "daffodil-theme-v2";
+const THEME_EVENT = "daffodil-theme-v2-change";
 
 function subscribe(callback: () => void) {
   window.addEventListener("storage", callback);
@@ -16,23 +16,21 @@ function subscribe(callback: () => void) {
 }
 
 function getSnapshot(): boolean {
-  const isDark = localStorage.getItem(STORAGE_KEY) === "dark";
-  document.documentElement.setAttribute(
-    "data-theme",
-    isDark ? "dark" : "light"
-  );
-  return isDark;
+  const isLight = localStorage.getItem(STORAGE_KEY) === "light";
+  const theme = isLight ? "light" : "dark";
+  document.documentElement.setAttribute("data-theme", theme);
+  return !isLight;
 }
 
 function getServerSnapshot(): boolean {
-  return false;
+  return true;
 }
 
 export function ThemeToggle() {
-  const dark = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
+  const isDark = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
 
   function toggleTheme() {
-    const next = dark ? "light" : "dark";
+    const next = isDark ? "light" : "dark";
     localStorage.setItem(STORAGE_KEY, next);
     document.documentElement.setAttribute("data-theme", next);
     window.dispatchEvent(new Event(THEME_EVENT));
@@ -42,13 +40,20 @@ export function ThemeToggle() {
     <button
       type="button"
       onClick={toggleTheme}
-      aria-label={dark ? "Switch to light theme" : "Switch to dark theme"}
-      className="p-2 rounded-lg border border-border bg-surface hover:bg-elevated text-ink transition-colors cursor-pointer"
+      title={isDark ? "Switch to Travertine Daylight" : "Switch to Nocturne"}
+      aria-label={isDark ? "Switch to light theme" : "Switch to dark theme"}
+      className="inline-flex items-center gap-2 px-3.5 py-2 rounded-full border border-border bg-surface/85 hover:border-gold/60 text-xs font-mono uppercase tracking-[0.16em] text-muted hover:text-ink transition-colors cursor-pointer"
     >
-      {dark ? (
-        <Sun className="w-4 h-4 text-gold" />
+      {isDark ? (
+        <>
+          <Sun className="w-4 h-4 text-gold" />
+          <span className="hidden sm:inline">Daylight</span>
+        </>
       ) : (
-        <Moon className="w-4 h-4 text-gold" />
+        <>
+          <Moon className="w-4 h-4 text-gold" />
+          <span className="hidden sm:inline">Nocturne</span>
+        </>
       )}
     </button>
   );

@@ -79,3 +79,56 @@ export async function submitPublicBooking(
     booking: data as BookingRecord,
   };
 }
+
+export interface GuestKeyRecord {
+  id: string;
+  booking_ref: string;
+  guest_name: string;
+  guest_email: string;
+  check_in: string;
+  check_out: string;
+  status: string;
+  locked_nightly_rate: number;
+  locked_discount_percent: number;
+  subtotal: number;
+  vat_amount: number;
+  total_amount: number;
+  room_number: string;
+  floor: number;
+  category_name: string;
+}
+
+export async function lookupPublicBooking(
+  bookingRef: string,
+  guestEmail: string
+): Promise<{ ok: boolean; record?: GuestKeyRecord; error?: string }> {
+  const ref = bookingRef.trim().toUpperCase();
+  const email = guestEmail.trim().toLowerCase();
+
+  if (ref.length < 4 || !email.includes("@")) {
+    return {
+      ok: false,
+      error: "Enter a valid booking reference (e.g. DAF-XXXXXX) and email.",
+    };
+  }
+
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("lookup_public_booking", {
+    p_booking_ref: ref,
+    p_guest_email: email,
+  });
+
+  if (error) {
+    return { ok: false, error: error.message };
+  }
+
+  const rows = (data ?? []) as GuestKeyRecord[];
+  if (rows.length === 0) {
+    return {
+      ok: false,
+      error: "No matching reservation found for that reference and email.",
+    };
+  }
+
+  return { ok: true, record: rows[0] };
+}
