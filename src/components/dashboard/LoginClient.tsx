@@ -8,68 +8,60 @@ import {
   ArrowRight,
   BarChart3,
   Building2,
+  ChevronDown,
   ConciergeBell,
   KeyRound,
   Lock,
   LogOut,
   ShieldCheck,
   SlidersHorizontal,
+  Sparkles,
   Zap,
 } from "lucide-react";
-import { signInStaffAction, signOutStaffAction } from "@/app/actions/auth";
+import {
+  signInDemoRoleAction,
+  signInStaffAction,
+  signOutStaffAction,
+} from "@/app/actions/auth";
 import { DaffodilCrest } from "@/components/ui/DaffodilCrest";
 import type { Profile, StaffRole } from "@/types/database";
 
-const DEMO_ACCOUNTS: {
+const DEMO_ROLES: {
   role: StaffRole;
   title: string;
   name: string;
-  email: string;
   scope: string;
-  homePath: string;
   icon: typeof ShieldCheck;
 }[] = [
   {
     role: "admin",
     title: "Admin",
     name: "Amina Vance",
-    email: "admin@daffodil.hotel",
     scope: "Suites, Staff & Data Backups",
-    homePath: "/admin",
     icon: ShieldCheck,
   },
   {
     role: "manager",
     title: "Manager",
     name: "Rafiq Chowdhury",
-    email: "manager@daffodil.hotel",
     scope: "BDT Tariffs, Discounts & Maintenance",
-    homePath: "/manager",
     icon: SlidersHorizontal,
   },
   {
     role: "receptionist",
     title: "Receptionist",
     name: "Nadia Islam",
-    email: "reception@daffodil.hotel",
     scope: "Check-In/Out & 15% VAT Invoices",
-    homePath: "/reception",
     icon: ConciergeBell,
   },
   {
     role: "auditor",
     title: "Auditor",
     name: "Tariq Mahmud",
-    email: "auditor@daffodil.hotel",
     scope: "BDT Revenue Analytics & Audit Log",
-    homePath: "/auditor",
     icon: BarChart3,
   },
 ];
-
-const DEMO_PASSWORD = String.fromCharCode(
-  68, 97, 102, 102, 111, 100, 105, 108, 64, 50, 48, 50, 54
-);
 
 const ROLE_DEST: Record<StaffRole, string> = {
   admin: "/admin",
@@ -77,6 +69,9 @@ const ROLE_DEST: Record<StaffRole, string> = {
   receptionist: "/reception",
   auditor: "/auditor",
 };
+
+const DEMO_ACCESS_ENABLED =
+  process.env.NEXT_PUBLIC_ENABLE_DEMO_ACCESS === "true";
 
 interface LoginClientProps {
   currentProfile: Profile | null;
@@ -86,19 +81,19 @@ export function LoginClient({ currentProfile }: LoginClientProps) {
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [selectedDemo, setSelectedDemo] = useState<StaffRole | null>(null);
+  const [demoExpanded, setDemoExpanded] = useState(true);
   const [loading, setLoading] = useState(false);
-  const [instantRole, setInstantRole] = useState<StaffRole | null>(null);
+  const [activeDemoRole, setActiveDemoRole] = useState<StaffRole | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  async function executeSignIn(targetEmail: string, targetPassword: string) {
+  async function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
     setLoading(true);
     setError(null);
 
-    const res = await signInStaffAction(targetEmail, targetPassword);
+    const res = await signInStaffAction(email, password);
     if (!res.ok || !res.redirectTo) {
       setLoading(false);
-      setInstantRole(null);
       setError(res.error ?? "Authentication failed.");
       return;
     }
@@ -107,24 +102,21 @@ export function LoginClient({ currentProfile }: LoginClientProps) {
     router.refresh();
   }
 
-  function handleQuickFill(account: (typeof DEMO_ACCOUNTS)[number]) {
-    setSelectedDemo(account.role);
-    setEmail(account.email);
-    setPassword(DEMO_PASSWORD);
+  async function handleDemoEnter(role: StaffRole) {
+    setLoading(true);
+    setActiveDemoRole(role);
     setError(null);
-  }
 
-  async function handleInstantSignIn(account: (typeof DEMO_ACCOUNTS)[number]) {
-    setSelectedDemo(account.role);
-    setEmail(account.email);
-    setPassword(DEMO_PASSWORD);
-    setInstantRole(account.role);
-    await executeSignIn(account.email, DEMO_PASSWORD);
-  }
+    const res = await signInDemoRoleAction(role);
+    if (!res.ok || !res.redirectTo) {
+      setLoading(false);
+      setActiveDemoRole(null);
+      setError(res.error ?? "Demo login failed.");
+      return;
+    }
 
-  async function handleSubmit(e: React.FormEvent) {
-    e.preventDefault();
-    await executeSignIn(email, password);
+    router.push(res.redirectTo);
+    router.refresh();
   }
 
   return (
@@ -178,12 +170,12 @@ export function LoginClient({ currentProfile }: LoginClientProps) {
           </div>
           <div className="flex items-center gap-3 text-xs text-muted">
             <KeyRound className="w-4 h-4 text-gold shrink-0" />
-            <span>Isolated demo staff accounts for live presentations</span>
+            <span>Zero demo passwords exposed in client bundles</span>
           </div>
         </div>
       </div>
 
-      {/* Right Interactive Sign-In & Demo Quick-Fill Column */}
+      {/* Right Sign-In & Gated Presentation Showcase Column */}
       <div className="lg:col-span-7 p-8 sm:p-12 space-y-8 bg-surface">
         {currentProfile && (
           <div className="rounded-2xl border border-gold/45 bg-elevated/60 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -220,83 +212,16 @@ export function LoginClient({ currentProfile }: LoginClientProps) {
           </div>
         )}
 
-        {/* Demo Role Quick-Fill Grid */}
-        <div className="space-y-3.5">
-          <div className="flex items-center justify-between gap-2">
-            <span className="font-mono text-xs uppercase tracking-[0.22em] text-gold font-medium">
-              Demo Role Quick-Fill (Live Presentation)
-            </span>
-            <span className="font-mono text-xs text-muted">4 Staff Roles</span>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            {DEMO_ACCOUNTS.map((account) => {
-              const Icon = account.icon;
-              const isSelected = selectedDemo === account.role;
-              const isInstantLoading = instantRole === account.role;
-
-              return (
-                <div
-                  key={account.role}
-                  onClick={() => handleQuickFill(account)}
-                  role="button"
-                  tabIndex={0}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter" || e.key === " ") {
-                      e.preventDefault();
-                      handleQuickFill(account);
-                    }
-                  }}
-                  className={`rounded-2xl border p-4 text-left transition-all cursor-pointer space-y-3 ${
-                    isSelected
-                      ? "border-gold bg-elevated shadow-md"
-                      : "border-border bg-canvas/55 hover:border-gold/50 hover:bg-elevated/60"
-                  }`}
-                >
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="flex items-center gap-2.5">
-                      <div className="w-9 h-9 rounded-xl border border-gold/30 bg-surface flex items-center justify-center text-gold shrink-0">
-                        <Icon className="w-4 h-4" />
-                      </div>
-                      <div>
-                        <p className="font-serif text-xl font-semibold text-ink leading-none">
-                          {account.title}
-                        </p>
-                        <p className="font-mono text-xs text-muted mt-1">
-                          {account.name}
-                        </p>
-                      </div>
-                    </div>
-
-                    <button
-                      type="button"
-                      disabled={loading}
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        void handleInstantSignIn(account);
-                      }}
-                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full border border-gold/50 bg-gold/10 hover:bg-gold/20 text-[11px] font-mono uppercase tracking-wider text-gold transition-colors cursor-pointer disabled:opacity-50"
-                    >
-                      <Zap className="w-3 h-3" />
-                      <span>{isInstantLoading ? "..." : "Enter"}</span>
-                    </button>
-                  </div>
-
-                  <p className="text-xs text-muted">{account.scope}</p>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-
         {/* Standard Staff Credentials Form */}
-        <form
-          onSubmit={handleSubmit}
-          className="space-y-4 pt-6 border-t border-border"
-        >
-          <p className="font-mono text-xs uppercase tracking-[0.22em] text-muted">
-            Staff Credentials
-          </p>
+        <form onSubmit={handleSubmit} className="space-y-4">
+          <div className="space-y-1">
+            <p className="font-mono text-xs uppercase tracking-[0.24em] text-gold">
+              Staff Sign-In
+            </p>
+            <h1 className="font-serif text-3xl font-semibold text-ink">
+              Enter Operations Suite
+            </h1>
+          </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
@@ -312,7 +237,7 @@ export function LoginClient({ currentProfile }: LoginClientProps) {
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="role@daffodil.hotel"
+                placeholder="name@daffodil.hotel"
                 className="w-full px-4 py-3 rounded-xl bg-canvas border border-border text-sm text-ink focus:outline-none focus:border-gold transition-colors"
               />
             </div>
@@ -356,13 +281,87 @@ export function LoginClient({ currentProfile }: LoginClientProps) {
             }}
           >
             <span>
-              {loading
+              {loading && !activeDemoRole
                 ? "Verifying Clearance..."
-                : "Sign In to Operations Suite"}
+                : "Sign In with Credentials"}
             </span>
             <ArrowRight className="w-4 h-4" />
           </button>
         </form>
+
+        {/* Env-Gated Presentation Showcase Panel (Hidden automatically in Production) */}
+        {DEMO_ACCESS_ENABLED && (
+          <div className="pt-6 border-t border-border space-y-4">
+            <button
+              type="button"
+              onClick={() => setDemoExpanded((v) => !v)}
+              className="w-full flex items-center justify-between gap-2 text-left cursor-pointer group"
+            >
+              <span className="inline-flex items-center gap-2 font-mono text-xs uppercase tracking-[0.2em] text-gold font-medium">
+                <Sparkles className="w-3.5 h-3.5" />
+                <span>Presentation Showcase · Server-Auth Demo Access</span>
+              </span>
+              <ChevronDown
+                className={`w-4 h-4 text-muted transition-transform ${
+                  demoExpanded ? "rotate-180" : ""
+                }`}
+              />
+            </button>
+
+            {demoExpanded && (
+              <div className="space-y-3">
+                <p className="text-xs text-muted leading-relaxed">
+                  Enabled via{" "}
+                  <code className="font-mono text-ink">
+                    NEXT_PUBLIC_ENABLE_DEMO_ACCESS=true
+                  </code>{" "}
+                  for live demos. Credentials stay server-side; disable this
+                  flag in production to hide this panel completely.
+                </p>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  {DEMO_ROLES.map((account) => {
+                    const Icon = account.icon;
+                    const isBusy = activeDemoRole === account.role;
+
+                    return (
+                      <button
+                        key={account.role}
+                        type="button"
+                        disabled={loading}
+                        onClick={() => void handleDemoEnter(account.role)}
+                        className="rounded-2xl border border-border bg-canvas/55 hover:border-gold/60 hover:bg-elevated/70 p-4 text-left transition-all cursor-pointer disabled:opacity-50 space-y-2.5 group"
+                      >
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="flex items-center gap-2.5">
+                            <div className="w-9 h-9 rounded-xl border border-gold/30 bg-surface flex items-center justify-center text-gold shrink-0">
+                              <Icon className="w-4 h-4" />
+                            </div>
+                            <div>
+                              <p className="font-serif text-xl font-semibold text-ink leading-none">
+                                {account.title}
+                              </p>
+                              <p className="font-mono text-xs text-muted mt-1">
+                                {account.name}
+                              </p>
+                            </div>
+                          </div>
+
+                          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full border border-gold/45 bg-gold/10 text-[11px] font-mono uppercase tracking-wider text-gold group-hover:bg-gold/20">
+                            <Zap className="w-3 h-3" />
+                            <span>{isBusy ? "..." : "Enter"}</span>
+                          </span>
+                        </div>
+
+                        <p className="text-xs text-muted">{account.scope}</p>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+          </div>
+        )}
       </div>
     </div>
   );

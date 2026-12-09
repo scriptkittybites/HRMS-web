@@ -12,6 +12,13 @@ export interface SignInResult {
   error?: string;
 }
 
+const DEMO_ROLE_EMAILS: Record<StaffRole, string> = {
+  admin: "admin@daffodil.hotel",
+  manager: "manager@daffodil.hotel",
+  receptionist: "reception@daffodil.hotel",
+  auditor: "auditor@daffodil.hotel",
+};
+
 export async function signInStaffAction(
   email: string,
   password: string
@@ -32,7 +39,7 @@ export async function signInStaffAction(
     return {
       ok: false,
       error: isDemo
-        ? "Demo staff account not found or invalid credentials. Run the Phase 2 Demo Staff SQL snippet in Supabase SQL Editor first."
+        ? "Demo account login failed. Confirm the Demo Staff SQL seed has been executed in Supabase."
         : error?.message || "Invalid email or password.",
     };
   }
@@ -43,7 +50,18 @@ export async function signInStaffAction(
     .eq("id", data.user.id)
     .maybeSingle();
 
-  if (profileErr || !profile) {
+  if (profileErr) {
+    await supabase.auth.signOut();
+    return {
+      ok: false,
+      error:
+        profileErr.code === "42501"
+          ? "Supabase table permissions missing on public.profiles (42501). Run the GRANT SQL snippet in Supabase SQL Editor."
+          : `Unable to load staff profile: ${profileErr.message}`,
+    };
+  }
+
+  if (!profile) {
     await supabase.auth.signOut();
     return {
       ok: false,
@@ -66,6 +84,21 @@ export async function signInStaffAction(
     role,
     redirectTo: ROLE_HOME_PATH[role],
   };
+}
+
+export async function signInDemoRoleAction(
+  role: StaffRole
+): Promise<SignInResult> {
+  if (process.env.NEXT_PUBLIC_ENABLE_DEMO_ACCESS !== "true") {
+    return {
+      ok: false,
+      error: "Presentation Demo Access is disabled in this environment.",
+    };
+  }
+
+  const email = DEMO_ROLE_EMAILS[role];
+  const demoPassword = process.env.DEMO_STAFF_PASSWORD || "Daffodil@2026";
+  return signInStaffAction(email, demoPassword);
 }
 
 export async function signOutStaffAction() {

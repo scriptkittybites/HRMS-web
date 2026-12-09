@@ -463,6 +463,11 @@ DROP POLICY IF EXISTS "Staff insert audit logs" ON public.audit_logs;
 CREATE POLICY "Staff insert audit logs" ON public.audit_logs
   FOR INSERT WITH CHECK (public.current_user_role() IS NOT NULL);
 
+-- Grant schema & table privileges (row access remains strictly enforced by RLS policies above)
+GRANT USAGE ON SCHEMA public TO anon, authenticated;
+GRANT SELECT ON public.room_categories, public.rooms, public.seasonal_discounts TO anon;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.profiles, public.room_categories, public.rooms, public.seasonal_discounts, public.bookings, public.audit_logs TO authenticated;
+
 -- Grant RPC execution to anon & authenticated
 GRANT EXECUTE ON FUNCTION public.get_corridor_availability(DATE, DATE) TO anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.create_public_booking(UUID, TEXT, TEXT, TEXT, DATE, DATE) TO anon, authenticated;

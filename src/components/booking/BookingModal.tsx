@@ -1,14 +1,12 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Link from "next/link";
-import { motion, useReducedMotion } from "motion/react";
-import { CheckCircle2, KeyRound, Sparkles, Users, X } from "lucide-react";
+import { CheckCircle2, Sparkles, Users, X } from "lucide-react";
 import {
   submitPublicBooking,
   type GuestKeyRecord,
 } from "@/app/actions/booking";
-import { QrCodeSvg } from "@/components/ui/QrCodeSvg";
+import { DigitalRoomKey } from "@/components/booking/DigitalRoomKey";
 import { calculateStayBreakdown, formatBDT } from "@/lib/pricing";
 import type { BookingRecord, CorridorRoom } from "@/types/database";
 
@@ -44,7 +42,6 @@ export function BookingModal({
   onClose,
   onConfirmed,
 }: BookingModalProps) {
-  const prefersReducedMotion = useReducedMotion();
   const [guestName, setGuestName] = useState("");
   const [guestEmail, setGuestEmail] = useState("");
   const [guestPhone, setGuestPhone] = useState("");
@@ -52,7 +49,6 @@ export function BookingModal({
   const [error, setError] = useState<string | null>(null);
   const [confirmedBooking, setConfirmedBooking] =
     useState<BookingRecord | null>(null);
-  const [cardTilt, setCardTilt] = useState({ rotateX: 0, rotateY: 0 });
 
   useEffect(() => {
     function handleKeyDown(e: KeyboardEvent) {
@@ -120,14 +116,6 @@ export function BookingModal({
     onConfirmed();
   }
 
-  function handleCardMouseMove(e: React.MouseEvent<HTMLDivElement>) {
-    if (prefersReducedMotion) return;
-    const rect = e.currentTarget.getBoundingClientRect();
-    const x = (e.clientX - rect.left) / rect.width - 0.5;
-    const y = (e.clientY - rect.top) / rect.height - 0.5;
-    setCardTilt({ rotateX: -y * 14, rotateY: x * 18 });
-  }
-
   return (
     <div
       role="dialog"
@@ -165,66 +153,18 @@ export function BookingModal({
 
         {confirmedBooking ? (
           <div className="p-6 sm:p-8 space-y-6">
-            {/* Interactive 3D-Tilt Brushed-Brass Digital Keycard */}
-            <div style={{ perspective: "1000px" }} className="max-w-md mx-auto">
-              <motion.div
-                onMouseMove={handleCardMouseMove}
-                onMouseLeave={() => setCardTilt({ rotateX: 0, rotateY: 0 })}
-                animate={cardTilt}
-                transition={{ type: "spring", stiffness: 260, damping: 24 }}
-                style={{
-                  background: "var(--brass-metallic)",
-                  color: "var(--accent-ink)",
-                  transformStyle: "preserve-3d",
-                }}
-                className="relative rounded-2xl p-6 shadow-2xl border border-white/30 overflow-hidden select-none"
-              >
-                <div className="flex items-start justify-between gap-4">
-                  <div>
-                    <p className="font-serif text-2xl font-bold tracking-[0.2em] uppercase">
-                      THE DAFFODIL
-                    </p>
-                    <p className="font-mono text-[10px] uppercase tracking-[0.24em] opacity-80">
-                      Private Digital Suite Key
-                    </p>
-                  </div>
-                  <KeyRound className="w-6 h-6 opacity-80 shrink-0" />
-                </div>
-
-                <div className="mt-6 flex items-end justify-between gap-4">
-                  <div>
-                    <span className="block font-mono text-[10px] uppercase tracking-[0.2em] opacity-75">
-                      Guest
-                    </span>
-                    <span className="font-serif text-xl font-semibold">
-                      {confirmedBooking.guest_name}
-                    </span>
-                    <span className="block mt-1 font-mono text-xs font-semibold">
-                      Suite {room.room_number} · Floor 0{room.floor}
-                    </span>
-                  </div>
-                  <Link
-                    href={`/invoice/${confirmedBooking.id}`}
-                    title="Open Official 15% VAT Invoice"
-                    className="p-1.5 rounded-xl bg-white/95 shadow-md hover:scale-105 transition-transform"
-                  >
-                    <QrCodeSvg
-                      value={`/invoice/${confirmedBooking.id}`}
-                      size={60}
-                    />
-                  </Link>
-                </div>
-
-                <div className="mt-5 pt-4 border-t border-black/15 flex items-center justify-between font-mono text-[11px] uppercase tracking-wider">
-                  <span>
-                    {confirmedBooking.check_in} → {confirmedBooking.check_out}
-                  </span>
-                  <span className="font-semibold">
-                    {confirmedBooking.booking_ref}
-                  </span>
-                </div>
-              </motion.div>
-            </div>
+            {/* Interactive 3D-Flip Brushed-Brass Digital Suite Keycard with Backside QR */}
+            <DigitalRoomKey
+              bookingId={confirmedBooking.id}
+              bookingRef={confirmedBooking.booking_ref}
+              guestName={confirmedBooking.guest_name}
+              roomNumber={room.room_number}
+              floor={room.floor}
+              categoryName={room.category_name}
+              checkIn={confirmedBooking.check_in}
+              checkOut={confirmedBooking.check_out}
+              totalAmount={Number(confirmedBooking.total_amount)}
+            />
 
             {/* Locked Financial Summary */}
             <div className="max-w-md mx-auto rounded-2xl border border-border bg-elevated/40 p-4 space-y-2 text-xs">

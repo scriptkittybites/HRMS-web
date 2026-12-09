@@ -2,13 +2,12 @@
 
 import { useEffect, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
-import { motion, useReducedMotion } from "motion/react";
 import { FileText, KeyRound, Search, X } from "lucide-react";
 import {
   lookupPublicBooking,
   type GuestKeyRecord,
 } from "@/app/actions/booking";
-import { QrCodeSvg } from "@/components/ui/QrCodeSvg";
+import { DigitalRoomKey } from "@/components/booking/DigitalRoomKey";
 import { formatBDT } from "@/lib/pricing";
 
 const RECENT_KEYS_STORAGE = "daffodil-recent-keys";
@@ -47,7 +46,6 @@ interface KeyLookupModalProps {
 }
 
 export function KeyLookupModal({ open, onClose }: KeyLookupModalProps) {
-  const prefersReducedMotion = useReducedMotion();
   const recentKeys = useSyncExternalStore(
     subscribeKeys,
     getRecentKeysSnapshot,
@@ -59,7 +57,6 @@ export function KeyLookupModal({ open, onClose }: KeyLookupModalProps) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [activeKey, setActiveKey] = useState<GuestKeyRecord | null>(null);
-  const [cardTilt, setCardTilt] = useState({ rotateX: 0, rotateY: 0 });
 
   useEffect(() => {
     if (!open) return;
@@ -96,14 +93,6 @@ export function KeyLookupModal({ open, onClose }: KeyLookupModalProps) {
       return;
     }
     setActiveKey(res.record);
-  }
-
-  function handleCardMouseMove(e: React.MouseEvent<HTMLDivElement>) {
-    if (prefersReducedMotion) return;
-    const rect = e.currentTarget.getBoundingClientRect();
-    const x = (e.clientX - rect.left) / rect.width - 0.5;
-    const y = (e.clientY - rect.top) / rect.height - 0.5;
-    setCardTilt({ rotateX: -y * 14, rotateY: x * 18 });
   }
 
   return (
@@ -143,61 +132,17 @@ export function KeyLookupModal({ open, onClose }: KeyLookupModalProps) {
         <div className="p-6 space-y-6">
           {activeKey ? (
             <div className="space-y-5">
-              <div style={{ perspective: "1000px" }}>
-                <motion.div
-                  onMouseMove={handleCardMouseMove}
-                  onMouseLeave={() => setCardTilt({ rotateX: 0, rotateY: 0 })}
-                  animate={cardTilt}
-                  transition={{ type: "spring", stiffness: 260, damping: 24 }}
-                  style={{
-                    background: "var(--brass-metallic)",
-                    color: "var(--accent-ink)",
-                    transformStyle: "preserve-3d",
-                  }}
-                  className="rounded-2xl p-6 shadow-2xl border border-white/30 select-none"
-                >
-                  <div className="flex items-start justify-between gap-4">
-                    <div>
-                      <p className="font-serif text-2xl font-bold tracking-[0.2em] uppercase">
-                        THE DAFFODIL
-                      </p>
-                      <p className="font-mono text-[10px] uppercase tracking-[0.24em] opacity-80">
-                        {activeKey.category_name}
-                      </p>
-                    </div>
-                    <KeyRound className="w-6 h-6 opacity-80" />
-                  </div>
-
-                  <div className="mt-6 flex items-end justify-between gap-4">
-                    <div>
-                      <span className="block font-mono text-[10px] uppercase tracking-[0.2em] opacity-75">
-                        Guest
-                      </span>
-                      <span className="font-serif text-xl font-semibold">
-                        {activeKey.guest_name}
-                      </span>
-                      <span className="block mt-1 font-mono text-xs font-semibold">
-                        Suite {activeKey.room_number} · Floor 0{activeKey.floor}
-                      </span>
-                    </div>
-                    <Link
-                      href={`/invoice/${activeKey.id}`}
-                      className="p-1.5 rounded-xl bg-white/95 shadow-md hover:scale-105 transition-transform"
-                    >
-                      <QrCodeSvg value={`/invoice/${activeKey.id}`} size={62} />
-                    </Link>
-                  </div>
-
-                  <div className="mt-5 pt-4 border-t border-black/15 flex items-center justify-between font-mono text-xs uppercase tracking-wider">
-                    <span>
-                      {activeKey.check_in} → {activeKey.check_out}
-                    </span>
-                    <span className="font-semibold">
-                      {activeKey.booking_ref}
-                    </span>
-                  </div>
-                </motion.div>
-              </div>
+              <DigitalRoomKey
+                bookingId={activeKey.id}
+                bookingRef={activeKey.booking_ref}
+                guestName={activeKey.guest_name}
+                roomNumber={activeKey.room_number}
+                floor={activeKey.floor}
+                categoryName={activeKey.category_name}
+                checkIn={activeKey.check_in}
+                checkOut={activeKey.check_out}
+                totalAmount={Number(activeKey.total_amount)}
+              />
 
               <div className="rounded-2xl border border-border bg-elevated/40 p-4 flex items-center justify-between text-xs">
                 <div>
