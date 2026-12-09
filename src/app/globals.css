@@ -1,26 +1,89 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  /* Core Surfaces & Typography (Quiet Architectural Luxury - Light) */
+  --bg-canvas: #f7f4ef;
+  --bg-surface: #ffffff;
+  --bg-elevated: #efeae1;
+  --text-primary: #1a1816;
+  --text-muted: #6b645c;
+  --border-subtle: #e2dbd0;
+
+  /* Luxury Brass Accents */
+  --accent-gold: #b08d57;
+  --accent-gold-hover: #967543;
+  --accent-gold-soft: rgba(176, 141, 87, 0.14);
+
+  /* Corridor Architectural Surfaces */
+  --corridor-wall: #ebe5dc;
+  --corridor-floor: #ded6ca;
+  --door-wood: #3a2d24;
+  --door-frame: #271e18;
+
+  /* Live Status Sconces */
+  --status-available: #15803d;
+  --status-occupied: #b91c1c;
+  --status-maintenance: #d97706;
+  --status-inactive: #64748b;
+
+  /* 3D Recessed Room Interior Glows */
+  --glow-available: radial-gradient(circle at 50% 40%, rgba(34, 197, 94, 0.38), rgba(21, 128, 61, 0.12) 65%, transparent 100%);
+  --glow-occupied: radial-gradient(circle at 50% 40%, rgba(239, 68, 68, 0.4), rgba(185, 28, 28, 0.14) 65%, transparent 100%);
+  --glow-maintenance: radial-gradient(circle at 50% 40%, rgba(245, 158, 11, 0.4), rgba(217, 119, 6, 0.14) 65%, transparent 100%);
+  --glow-inactive: radial-gradient(circle at 50% 40%, rgba(148, 163, 184, 0.28), rgba(100, 116, 139, 0.1) 65%, transparent 100%);
+}
+
+[data-theme="dark"] {
+  --bg-canvas: #0f0e0d;
+  --bg-surface: #181614;
+  --bg-elevated: #221f1c;
+  --text-primary: #f5f1ea;
+  --text-muted: #a39b91;
+  --border-subtle: #2e2a25;
+
+  --accent-gold: #c9a86c;
+  --accent-gold-hover: #dfc088;
+  --accent-gold-soft: rgba(201, 168, 108, 0.16);
+
+  --corridor-wall: #161412;
+  --corridor-floor: #100e0d;
+  --door-wood: #2a2019;
+  --door-frame: #1c1510;
+
+  --status-available: #22c55e;
+  --status-occupied: #ef4444;
+  --status-maintenance: #f59e0b;
+  --status-inactive: #94a3b8;
+
+  --glow-available: radial-gradient(circle at 50% 40%, rgba(34, 197, 94, 0.45), rgba(21, 128, 61, 0.16) 65%, transparent 100%);
+  --glow-occupied: radial-gradient(circle at 50% 40%, rgba(239, 68, 68, 0.48), rgba(185, 28, 28, 0.18) 65%, transparent 100%);
+  --glow-maintenance: radial-gradient(circle at 50% 40%, rgba(245, 158, 11, 0.48), rgba(217, 119, 6, 0.18) 65%, transparent 100%);
+  --glow-inactive: radial-gradient(circle at 50% 40%, rgba(148, 163, 184, 0.3), rgba(100, 116, 139, 0.12) 65%, transparent 100%);
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+  --color-canvas: var(--bg-canvas);
+  --color-surface: var(--bg-surface);
+  --color-elevated: var(--bg-elevated);
+  --color-ink: var(--text-primary);
+  --color-muted: var(--text-muted);
+  --color-gold: var(--accent-gold);
+  --color-border: var(--border-subtle);
+  --font-serif: var(--font-cormorant);
+  --font-sans: var(--font-jakarta);
+  --font-mono: var(--font-jetbrains);
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background-color: var(--bg-canvas);
+  color: var(--text-primary);
+  font-family: var(--font-sans), system-ui, sans-serif;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }
